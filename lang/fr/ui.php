@@ -9,6 +9,10 @@ return [
             'cancelled' => 'La connexion a été annulée.',
             'failed' => 'La connexion avec Switch edu-ID a échoué. Veuillez réessayer.',
         ],
+        'roles' => [
+            'manager' => 'Gestionnaire',
+            'administrator' => 'Administrateur',
+        ],
         'locale_switcher' => 'Changer de langue',
         'locales' => [
             'en' => 'Anglais',

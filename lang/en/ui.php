@@ -9,6 +9,10 @@ return [
             'cancelled' => 'Sign-in was cancelled.',
             'failed' => 'Sign-in with Switch edu-ID failed. Please try again.',
         ],
+        'roles' => [
+            'manager' => 'Manager',
+            'administrator' => 'Administrator',
+        ],
         'locale_switcher' => 'Change language',
         'locales' => [
             'en' => 'English',
