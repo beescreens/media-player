@@ -2,20 +2,37 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+/**
+ * The role is not fillable: it is only set by the user:set-role command.
+ */
+#[Fillable(['eduid_sub', 'name', 'email'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /**
+     * Determine whether the user has the given role or a higher one.
+     */
+    public function hasRole(Role $role): bool
+    {
+        return $this->role?->isAtLeast($role) ?? false;
+    }
+
+    /**
+     * Get the name to display for the user.
+     */
+    public function displayName(): string
+    {
+        return $this->name ?? $this->email ?? $this->eduid_sub;
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -25,8 +42,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'role' => Role::class,
         ];
     }
 }

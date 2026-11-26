@@ -67,3 +67,30 @@ No commit unless requested.
 - In a browser: choosing Dark and Light changes the page immediately and
   survives a reload; System follows the OS setting; the checked item matches the
   choice; labels are translated in French
+
+## Outcome
+
+<!-- outcome -->
+
+> I've added a theme menu in the header, next to the language menu, with
+> **Light**, **Dark** and **System**. System, which follows the device setting,
+> stays the default. The checks below pass, but I haven't used the menu in a
+> browser yet, so please check that the choice applies at once, survives a
+> reload, and that the right item is ticked.
+>
+> - **Component:** the menu is a plain Blade component,
+>   [theme-switcher.blade.php](resources/views/components/theme-switcher.blade.php),
+>   not a Livewire one. Flux already saves the choice in the browser's local
+>   storage and applies it before the page is drawn, so there is no cookie and
+>   nothing on the server.
+> - **Icon:** the button shows a sun in light mode and a moon in dark mode. It
+>   switches through CSS, so it is already correct when the page first appears.
+> - **Translations:** the labels are under `common` in
+>   [lang/en/ui.php](lang/en/ui.php) and [lang/fr/ui.php](lang/fr/ui.php). In
+>   French they read "Clair", "Sombre" and "Système", and the button's label is
+>   "Changer de thème".
+> - **Checks:** all 19 tests pass, with a new assertion that the button's label
+>   is translated. `npm run build` succeeds, and the French page renders the
+>   translated labels.
+>
+> Nothing is committed.

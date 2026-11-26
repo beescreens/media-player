@@ -2,6 +2,13 @@
 
 return [
     'common' => [
+        'auth' => [
+            'sign_in' => 'Sign in with Switch edu-ID',
+            'sign_out' => 'Sign out',
+            'account_menu' => 'Account menu',
+            'cancelled' => 'Sign-in was cancelled.',
+            'failed' => 'Sign-in with Switch edu-ID failed. Please try again.',
+        ],
         'locale_switcher' => 'Change language',
         'locales' => [
             'en' => 'English',

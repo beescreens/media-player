@@ -55,6 +55,11 @@ pagination, passwords) be available in French?
 
 ---
 
+**Claude:**
+
+> The laravel-lang choice warrants a check of its releases and security history
+> before I plan around it.
+
 **Question:** I found two problems with the laravel-lang package you chose. (1)
 In May 2026 attackers replaced release tags of laravel-lang/lang and three
 sibling packages with credential-stealing code; reports say they have since been
@@ -168,3 +173,59 @@ No commit unless requested. Existing uncommitted changes are left alone.
 - User check in a browser: switching language works and survives a reload
 - Known limit: 404 pages for unmatched URLs do not go through the `web` group,
   so they stay in the default language
+
+## Outcome
+
+<!-- outcome -->
+
+> The interface now works in English and French with short keys. I haven't tried
+> the language switcher in a browser, so please check that switching works and
+> survives a reload.
+>
+> ## How it works
+>
+> - **Choosing the language:**
+>   [SetLocale.php](app/Http/Middleware/SetLocale.php) uses the saved cookie,
+>   then the browser's language, then English. URLs don't change.
+> - **Switching:** the
+>   [language menu](resources/views/components/⚡locale-switcher.blade.php) in
+>   the header saves the choice in a cookie and reloads the page.
+> - **Your text:** it lives in `home.php` and `locale.php` under
+>   [lang/en/](lang/en/) and [lang/fr/](lang/fr/). For example,
+>   `__('home.title')` gives "Home" or "Accueil".
+> - **Laravel's messages:** these come from `laravel-lang/lang` 15.39.2, a
+>   development dependency. The published files are part of the project, so
+>   production doesn't need the package.
+> - **bcmath:** it is installed here and added to
+>   [post-create.sh](.devcontainer/post-create.sh) for rebuilds. My first
+>   attempt failed because `sudo` drops a variable PHP needs; the script now
+>   passes it through.
+>
+> ## Package inspection
+>
+> I searched the code of all 11 new packages for signs of the May attack and
+> read their service providers before running anything. I found no known
+> indicators, network calls, or code execution functions. Every locked commit
+> also matches its GitHub tag. This was a targeted check, not a full audit.
+> Composer reports no security advisories, but `dragon-code/support` and
+> `dragon-code/contracts` are marked abandoned.
+>
+> ## What I checked
+>
+> - All 17 tests pass, including one that fails if a key exists in only one
+>   language, and `npm run build` succeeds.
+> - On a local server, French, English and German browser settings gave French,
+>   English and English.
+> - A dry run without development packages leaves out Laravel Lang.
+>
+> ## Good to know
+>
+> - [en.json](lang/en.json) and [fr.json](lang/fr.json) use sentences as keys
+>   because Laravel and Flux do so internally. The app's own views only use
+>   short keys.
+> - A few Flux texts, such as "Close modal" or "Choose file", may still appear
+>   in English if those files don't cover them.
+> - 404 pages for unknown URLs stay in English, because they don't go through
+>   the language middleware.
+>
+> Nothing is committed.

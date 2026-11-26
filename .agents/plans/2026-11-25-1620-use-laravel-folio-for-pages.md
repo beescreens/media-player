@@ -90,3 +90,50 @@ No commit unless requested.
 - `php artisan route:cache`, request `/`, then `php artisan route:clear`: the
   named route also works when cached
 - User check in a browser: the button still toggles the message
+
+## Outcome
+
+<!-- outcome -->
+
+> Folio 1.4 now handles your pages, and the home page is served from
+> [index.blade.php](resources/views/pages/index.blade.php). I haven't opened it
+> in a browser, so please check that the button still toggles the message.
+>
+> ## How it works now
+>
+> - **Pages** go in [resources/views/pages/](resources/views/pages/). Each one
+>   sets its URL through its file path, plus its route name and layout. Create
+>   one with `php artisan folio:page <name>`.
+> - **Livewire components** go in
+>   [resources/views/components/](resources/views/components/) and are embedded
+>   in pages, for example `<livewire:home />`. The home component moved to
+>   [⚡home.blade.php](resources/views/components/⚡home.blade.php).
+> - **Routes:** [web.php](routes/web.php) is now empty, but Laravel still loads
+>   it. `route('home')` works as before.
+> - **Setup:** Folio is configured in
+>   [FolioServiceProvider.php](app/Providers/FolioServiceProvider.php).
+>
+> Don't use `php artisan make:livewire pages::...` any more. Livewire's
+> `pages::` namespace points at the same folder, so Folio would serve those
+> components as pages.
+>
+> ## Fix outside the plan
+>
+> [boost.json](boost.json) had a `// Skills managed by Laravel Boost` comment.
+> JSON doesn't allow comments, so Boost couldn't read the file and its update
+> failed. I removed that line. Boost then added the `folio-routing` skill and
+> Folio guidelines to [AGENTS.md](AGENTS.md).
+>
+> ## What I checked
+>
+> - All 4 tests pass, and [HomePageTest.php](tests/Feature/HomePageTest.php) now
+>   also checks the page title.
+> - `npm run build` succeeds.
+> - `php artisan folio:list` shows only `/`, named `home`.
+> - On a local server, `/` returns 200 with the Livewire component and the Flux
+>   and Livewire scripts. Unknown URLs return 404. Both hold with and without
+>   route caching.
+>
+> Nothing is committed. Your hook archived this plan as
+> [2026-11-25-1620-use-laravel-folio-for-pages.md](docs/plans/2026-11-25-1620-use-laravel-folio-for-pages.md),
+> so the new time format also works through the hooks.

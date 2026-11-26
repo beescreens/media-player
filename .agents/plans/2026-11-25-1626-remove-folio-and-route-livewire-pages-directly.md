@@ -36,7 +36,11 @@
 
 ## Discussion
 
-None.
+**Comment on the plan:**
+
+> [Re: "Do not restore the // comment in boost.json: it is invalid JSON and
+> breaks Boost."] You can remove this from the plan. It was a mistake on my
+> part.
 
 ## Final plan
 
@@ -94,3 +98,46 @@ of the decision. No commit unless requested.
 - Serve the app: `/` returns 200 with title, component and scripts; unknown URL
   returns 404; `/` also works with `route:cache` (cleared afterwards)
 - `git diff HEAD --stat` shows only `boost.json`, the test and the plan archives
+
+## Outcome
+
+<!-- outcome -->
+
+> Folio is gone, and the home page is a directly routed Livewire page again. I
+> haven't clicked the button in a browser.
+>
+> ## What changed
+>
+> - **Page:** the component is back at
+>   [⚡home.blade.php](resources/views/pages/⚡home.blade.php) and sets its own
+>   title. [web.php](routes/web.php) routes it with
+>   `Route::livewire('/', 'pages::home')->name('home')`.
+> - **Removed:** the Folio package, its service provider, its page file, and its
+>   Boost skill and guidelines. The Composer files match your last commit.
+> - **New pages:** create them with `php artisan make:livewire pages::<name>`
+>   and add a line to [web.php](routes/web.php). My earlier warning against
+>   `pages::` no longer applies.
+>
+> ## What is left to commit
+>
+> - [boost.json](boost.json): the comment is removed.
+> - [HomePageTest.php](tests/Feature/HomePageTest.php): it now also checks the
+>   page title.
+> - [docs/plans/](docs/plans/): archives of the plans to add and remove Folio,
+>   kept as a record of the decision.
+>
+> ## What I checked
+>
+> - All 4 tests pass and `npm run build` succeeds.
+> - On a local server, `/` returns 200 with the title, the component and the
+>   Livewire and Flux scripts. Unknown URLs return 404. Both hold with and
+>   without route caching.
+> - No Folio mentions remain in the project outside the plan archives
+>   (dependencies and generated files excluded).
+>
+> My first server check gave wrong results because it hit a test server I had
+> left running on port 8765. I stopped that server and repeated the check on a
+> fresh one. Your own `artisan dev` processes were left alone.
+>
+> Composer also reported an error in Folio's pre-uninstall event, but carried on
+> and removed the package.

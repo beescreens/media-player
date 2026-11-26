@@ -7,13 +7,16 @@ declare(strict_types=1);
  * Archives Claude Code plans from the session transcript to .agents/plans.
  *
  * As a hook, the hook input is read as JSON from stdin.
- * Manually: php archive-plan.php --session <session-id>
+ * Manually: php archive-plan.php --session <session-id> [--all]
+ * (--all rewrites every plan of the session, not only the latest one)
  *
  * Hooks must never disturb the session: in hook mode, nothing is written to
  * stdout and the exit code is never 2 (which would block the tool call).
  */
 
 const PLAN_MARKER = '<!-- final-plan -->';
+
+const OUTCOME_HEADING = "## Outcome\n\n<!-- outcome -->";
 
 /** Returns the text typed by the user, without the context added by the tools. */
 function cleanText(string $text): string
@@ -60,9 +63,12 @@ function textOf(mixed $content): string
 /** Extracts the comment from a rejected tool call, if any. */
 function rejectionComment(string $result): string
 {
-    if (preg_match('~(?:the user said|user provided the following reason[^:]*|feedback):\s*(.+)$~is', $result, $match)) {
+    if (preg_match('~(?:the user said|user provided the following reason[^:]*|feedback|comments on the plan):\s*(.+)$~is', $result, $match)) {
         // Claude Code appends its own note after the comment.
-        return cleanText(preg_split('~\n+Note: The user\'s next message~', $match[1])[0]);
+        $comment = cleanText(preg_split('~\n+Note: The user\'s next message~', $match[1])[0]);
+
+        // Keep each comment on a selected passage as its own paragraph.
+        return preg_replace('~\n+(?=\[Re: )~', "\n\n", $comment) ?? $comment;
     }
 
     return '';
@@ -71,6 +77,9 @@ function rejectionComment(string $result): string
 /**
  * Splits the transcript in planning cycles: from the request that started plan
  * mode to the approved plan, or to the first message outside of plan mode.
+ *
+ * The outcome of an approved plan is Claude's last message before the user's
+ * next one: usually the report once the plan is implemented.
  */
 function parseTranscript(string $path): array
 {
@@ -80,6 +89,7 @@ function parseTranscript(string $path): array
     $lastReply = '';
     $tools = [];
     $seen = [];
+    $outcomeIndex = null;
 
     $close = function () use (&$cycle, &$cycles): void {
         if ($cycle !== null) {
@@ -91,7 +101,7 @@ function parseTranscript(string $path): array
 
     $open = function () use (&$cycle, &$lastPrompt): void {
         if ($cycle === null && $lastPrompt !== null) {
-            $cycle = $lastPrompt + ['events' => [], 'status' => null, 'plan' => ''];
+            $cycle = $lastPrompt + ['events' => [], 'status' => null, 'plan' => '', 'outcome' => '', 'outcomeFinal' => false];
         }
     };
 
@@ -118,6 +128,10 @@ function parseTranscript(string $path): array
             foreach ($blocks as $block) {
                 if (($block['type'] ?? '') === 'text' && trim($block['text'] ?? '') !== '') {
                     $lastReply = trim($block['text']);
+
+                    if ($outcomeIndex !== null) {
+                        $cycles[$outcomeIndex]['outcome'] = $lastReply;
+                    }
                 }
 
                 if (($block['type'] ?? '') !== 'tool_use') {
@@ -127,6 +141,7 @@ function parseTranscript(string $path): array
                 $tools[$block['id']] = $block;
 
                 if ($block['name'] === 'ExitPlanMode') {
+                    $outcomeIndex = null;
                     $open();
 
                     if ($cycle !== null) {
@@ -166,6 +181,7 @@ function parseTranscript(string $path): array
                 }
 
                 if ($tool['name'] === 'EnterPlanMode' && ! $failed) {
+                    $outcomeIndex = null;
                     $open();
                 } elseif ($tool['name'] === 'AskUserQuestion' && $cycle !== null) {
                     $cycle['events'][] = [
@@ -174,6 +190,7 @@ function parseTranscript(string $path): array
                         'answers' => $details['answers'] ?? [],
                         'annotations' => $details['annotations'] ?? [],
                         'fallback' => $failed ? rejectionComment($result) : $result,
+                        'context' => $lastReply,
                     ];
                     $lastReply = '';
                 } elseif ($tool['name'] === 'ExitPlanMode' && $cycle !== null) {
@@ -194,6 +211,8 @@ function parseTranscript(string $path): array
 
                         $cycle['status'] = 'approved';
                         $close();
+                        $outcomeIndex = array_key_last($cycles);
+                        $lastReply = '';
                     }
                 }
             }
@@ -207,6 +226,11 @@ function parseTranscript(string $path): array
 
         if ($prompt === null || $prompt === '') {
             continue;
+        }
+
+        if ($outcomeIndex !== null) {
+            $cycles[$outcomeIndex]['outcomeFinal'] = true;
+            $outcomeIndex = null;
         }
 
         $mode = $record['permissionMode'] ?? null;
@@ -249,7 +273,7 @@ function renderEvent(array $event): string
         return $context.($event['onPlan'] ? '**Comment on the plan:**' : '**Comment:**')."\n\n".quote($event['text']);
     }
 
-    $parts = [];
+    $parts = ($event['context'] ?? '') !== '' ? ["**Claude:**\n\n".quote($event['context'])] : [];
 
     foreach ($event['questions'] as $question) {
         $text = $question['question'] ?? '';
@@ -295,7 +319,8 @@ function writeArchive(array $cycle, string $directory): string
 
             // The transcript does not always contain the plan: keep the known one.
             if ($plan === '') {
-                $plan = trim(explode(PLAN_MARKER, $existing, 2)[1] ?? '');
+                $plan = explode(PLAN_MARKER, $existing, 2)[1] ?? '';
+                $plan = trim(explode(OUTCOME_HEADING, $plan, 2)[0]);
             }
 
             break;
@@ -336,6 +361,10 @@ function writeArchive(array $cycle, string $directory): string
     MD;
 
     $markdown .= quote($cycle['request'])."\n\n## Discussion\n\n{$discussion}\n\n## Final plan\n\n".PLAN_MARKER."\n\n{$plan}\n";
+
+    if ($cycle['outcome'] !== '') {
+        $markdown .= "\n".OUTCOME_HEADING."\n\n".quote($cycle['outcome'])."\n";
+    }
     $temporary = $file.'.'.getmypid().'.tmp';
 
     if (file_put_contents($temporary, $markdown) === false || ! rename($temporary, $file)) {
@@ -345,7 +374,7 @@ function writeArchive(array $cycle, string $directory): string
     return $file;
 }
 
-$options = getopt('', ['session:']);
+$options = getopt('', ['session:', 'all']);
 $manual = isset($options['session']);
 
 try {
@@ -399,13 +428,23 @@ try {
         }
     }
 
-    // Only the latest plan can still change: older archives may have been edited.
     $cycles = array_filter($cycles, fn (array $cycle): bool => $cycle['status'] !== null);
+
+    if ($manual && isset($options['all'])) {
+        foreach ($cycles as $cycle) {
+            echo writeArchive($cycle, $root.'/.agents/plans').PHP_EOL;
+        }
+
+        exit(0);
+    }
+
+    // Only the latest plan can still change: older archives may have been edited.
     $cycle = end($cycles);
 
     if ($cycle !== false) {
-        // Once approved, only the approval itself or a manual run rewrites the archive.
-        $refresh = $manual || ($input['tool_name'] ?? '') === 'ExitPlanMode' || $cycle['status'] !== 'approved';
+        // Once approved, the archive is rewritten until the outcome is known (the
+        // user's next message), then only by the approval itself or a manual run.
+        $refresh = $manual || ($input['tool_name'] ?? '') === 'ExitPlanMode' || $cycle['status'] !== 'approved' || ! $cycle['outcomeFinal'];
         $file = $refresh ? writeArchive($cycle, $root.'/.agents/plans') : null;
     }
 
