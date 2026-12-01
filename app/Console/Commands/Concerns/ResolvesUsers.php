@@ -33,5 +33,4 @@ trait ResolvesUsers
 
         return $user;
     }
-
 }

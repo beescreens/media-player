@@ -102,6 +102,7 @@ jobs:
         needs:
             - review-php
             - review-javascript
+        if: always()
         steps:
             - name: Checkout
               uses: actions/checkout@v7
