@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AuthProvider;
 use App\Models\User;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request;
@@ -45,7 +46,7 @@ function authorizationQuery(string $url): array
 test('signing in redirects to Switch edu-ID with the userinfo scope and PKCE', function (bool $usesTestIdp, string $host) {
     config(['services.eduid.use_test_idp' => $usesTestIdp]);
 
-    $location = $this->get(route('login'))->assertRedirect()->headers->get('Location');
+    $location = $this->get(route('eduid.redirect'))->assertRedirect()->headers->get('Location');
 
     expect($location)->toStartWith("https://{$host}/idp/profile/oidc/authorize?")
         ->and(authorizationQuery($location))->toMatchArray([
@@ -67,8 +68,9 @@ test('a first sign-in creates the account and signs the user in', function () {
 
     $user = User::sole();
 
-    expect($user->only('eduid_sub', 'name', 'email'))->toBe([
-        'eduid_sub' => 'pairwise-subject-123',
+    expect($user->only('provider', 'provider_id', 'name', 'email'))->toBe([
+        'provider' => AuthProvider::EduId,
+        'provider_id' => 'pairwise-subject-123',
         'name' => 'Ada Lovelace',
         'email' => 'ada@example.ch',
     ]);
@@ -77,7 +79,7 @@ test('a first sign-in creates the account and signs the user in', function () {
 });
 
 test('a returning user is updated instead of duplicated', function () {
-    $user = User::factory()->create(['eduid_sub' => 'pairwise-subject-123', 'name' => 'Old Name']);
+    $user = User::factory()->create(['provider_id' => 'pairwise-subject-123', 'name' => 'Old Name']);
     fakeEduIdUser(['name' => 'New Name', 'email' => 'new@example.ch']);
 
     $this->get(route('eduid.callback'));
@@ -88,13 +90,14 @@ test('a returning user is updated instead of duplicated', function () {
 });
 
 test('users are identified by their edu-ID subject, not their email', function () {
-    User::factory()->create(['eduid_sub' => 'someone-else', 'email' => 'ada@example.ch']);
+    User::factory()->create(['provider_id' => 'someone-else', 'email' => 'ada@example.ch']);
+    User::factory()->withGitHub()->create(['provider_id' => 'pairwise-subject-123']);
     fakeEduIdUser();
 
     $this->get(route('eduid.callback'));
 
-    expect(User::count())->toBe(2);
-    $this->assertAuthenticatedAs(User::firstWhere('eduid_sub', 'pairwise-subject-123'));
+    expect(User::count())->toBe(3);
+    $this->assertAuthenticatedAs(User::firstWhere(['provider' => AuthProvider::EduId, 'provider_id' => 'pairwise-subject-123']));
 });
 
 test('the name is built from the given name and surname when no full name is released', function (array $claims, ?string $expectedName) {
@@ -128,7 +131,7 @@ test('the user returns to the page they wanted after signing in', function () {
 
 test('a cancelled sign-in signs nobody in', function () {
     $this->get(route('eduid.callback', ['error' => 'access_denied']))
-        ->assertRedirect(route('home'))
+        ->assertRedirect(route('login'))
         ->assertSessionHas('error', __('ui.common.auth.cancelled'));
 
     $this->assertGuest();
@@ -137,7 +140,7 @@ test('a cancelled sign-in signs nobody in', function () {
 test('a sign-in with an invalid state is refused', function () {
     $this->withSession(['state' => 'expected-state'])
         ->get(route('eduid.callback', ['state' => 'forged-state', 'code' => 'code']))
-        ->assertRedirect(route('home'))
+        ->assertRedirect(route('login'))
         ->assertSessionHas('error', __('ui.common.auth.failed'));
 
     $this->assertGuest();
@@ -150,7 +153,7 @@ test('a failure while contacting Switch edu-ID is reported', function () {
     );
 
     $this->get(route('eduid.callback'))
-        ->assertRedirect(route('home'))
+        ->assertRedirect(route('login'))
         ->assertSessionHas('error', __('ui.common.auth.failed'));
 
     $this->assertGuest();
@@ -160,4 +163,4 @@ test('signed-in users cannot start another sign-in', function (string $routeName
     $this->actingAs(User::factory()->create())
         ->get(route($routeName))
         ->assertRedirect(route('home'));
-})->with(['login', 'eduid.callback']);
+})->with(['eduid.redirect', 'eduid.callback']);

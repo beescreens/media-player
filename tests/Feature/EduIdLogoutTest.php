@@ -30,6 +30,14 @@ test('signing out ends the app session and then the Switch edu-ID session', func
     'test' => [true, 'login.test.eduid.ch'],
 ]);
 
+test('signing out a GitHub user ends the app session and returns home', function () {
+    $this->actingAs(User::factory()->withGitHub()->create())
+        ->post(route('logout'))
+        ->assertRedirect(route('home'));
+
+    $this->assertGuest();
+});
+
 test('signing out requires a POST request', function () {
     $this->actingAs(User::factory()->create())
         ->get('/logout')

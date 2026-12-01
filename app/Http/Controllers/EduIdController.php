@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuthProvider;
 use App\Models\User;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\RedirectResponse;
@@ -35,17 +36,17 @@ class EduIdController extends Controller
     public function callback(Request $request): RedirectResponse
     {
         if ($request->has('error')) {
-            return to_route('home')->with('error', __('ui.common.auth.cancelled'));
+            return to_route('login')->with('error', __('ui.common.auth.cancelled'));
         }
 
         try {
             $eduIdUser = Socialite::driver('eduid')->enablePKCE()->user();
         } catch (InvalidStateException|GuzzleException) {
-            return to_route('home')->with('error', __('ui.common.auth.failed'));
+            return to_route('login')->with('error', __('ui.common.auth.failed'));
         }
 
         $user = User::updateOrCreate(
-            ['eduid_sub' => $eduIdUser->getId()],
+            ['provider' => AuthProvider::EduId, 'provider_id' => $eduIdUser->getId()],
             ['name' => $this->fullName($eduIdUser), 'email' => $eduIdUser->getEmail()],
         );
 
@@ -58,27 +59,6 @@ class EduIdController extends Controller
     }
 
     /**
-     * Sign out of the application, then end the Switch edu-ID session.
-     */
-    public function logout(Request $request): RedirectResponse
-    {
-        $idToken = $request->session()->get('eduid_id_token');
-
-        Auth::logout();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        $query = http_build_query(array_filter([
-            'id_token_hint' => $idToken,
-            'client_id' => config('services.eduid.client_id'),
-            'post_logout_redirect_uri' => route('home'),
-        ]));
-
-        return redirect()->away("{$this->endSessionUrl()}?{$query}");
-    }
-
-    /**
      * Get the full name, or build it from the given name and surname that the
      * Resource Registry releases (it offers no full name).
      */
@@ -87,12 +67,5 @@ class EduIdController extends Controller
         $name = $eduIdUser->getName() ?? trim("{$eduIdUser->first_name} {$eduIdUser->last_name}");
 
         return $name !== '' ? $name : null;
-    }
-
-    private function endSessionUrl(): string
-    {
-        $host = config('services.eduid.use_test_idp') ? 'login.test.eduid.ch' : 'login.eduid.ch';
-
-        return "https://{$host}/idp/profile/oidc/end-session";
     }
 }

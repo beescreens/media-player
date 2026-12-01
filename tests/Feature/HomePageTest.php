@@ -30,10 +30,10 @@ test('the message is shown and then hidden when toggled', function () {
         ->assertDontSee('Livewire is up and running.');
 });
 
-test('guests are offered to sign in with Switch edu-ID', function () {
+test('guests are offered to sign in', function () {
     $this->get(route('home'), ['Accept-Language' => 'en'])
         ->assertOk()
-        ->assertSee('Sign in with Switch edu-ID')
+        ->assertSee('Sign in')
         ->assertSee(route('login'), false)
         ->assertDontSee('Sign out');
 });

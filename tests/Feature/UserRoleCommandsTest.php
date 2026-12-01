@@ -69,14 +69,14 @@ test('an email shared by several users must be replaced by an ID', function () {
         ->assertFailed();
 });
 
-test('the users are listed with their role', function () {
+test('the users are listed with their provider and role', function () {
     $manager = User::factory()->withRole(Role::Manager)->create(['name' => 'Ada Lovelace', 'email' => 'ada@example.ch']);
-    $member = User::factory()->create(['name' => 'Alan Turing', 'email' => 'alan@example.ch']);
+    $member = User::factory()->withGitHub()->create(['name' => 'Alan Turing', 'email' => 'alan@example.ch']);
 
     $this->artisan('user:list')
-        ->expectsTable(['ID', 'Name', 'Email', 'Role'], [
-            [$manager->id, 'Ada Lovelace', 'ada@example.ch', 'manager'],
-            [$member->id, 'Alan Turing', 'alan@example.ch', ''],
+        ->expectsTable(['ID', 'Provider', 'Name', 'Email', 'Role'], [
+            [$manager->id, 'Switch edu-ID', 'Ada Lovelace', 'ada@example.ch', 'manager'],
+            [$member->id, 'GitHub', 'Alan Turing', 'alan@example.ch', ''],
         ])
         ->assertSuccessful();
 });
@@ -108,9 +108,9 @@ test('signing in never changes the role', function () {
 
 test('the database accepts every role and nothing else', function () {
     foreach (Role::cases() as $role) {
-        DB::table('users')->insert(['eduid_sub' => $role->value, 'role' => $role->value]);
+        DB::table('users')->insert(['provider' => 'eduid', 'provider_id' => $role->value, 'role' => $role->value]);
     }
 
-    expect(fn () => DB::table('users')->insert(['eduid_sub' => 'other', 'role' => 'owner']))
+    expect(fn () => DB::table('users')->insert(['provider' => 'eduid', 'provider_id' => 'other', 'role' => 'owner']))
         ->toThrow(QueryException::class);
 });

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\AuthProvider;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -19,10 +20,22 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'eduid_sub' => fake()->unique()->uuid(),
+            'provider' => AuthProvider::EduId,
+            'provider_id' => fake()->unique()->uuid(),
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
         ];
+    }
+
+    /**
+     * Indicate that the user signs in with GitHub.
+     */
+    public function withGitHub(): static
+    {
+        return $this->state([
+            'provider' => AuthProvider::GitHub,
+            'provider_id' => (string) fake()->unique()->randomNumber(8),
+        ]);
     }
 
     /**

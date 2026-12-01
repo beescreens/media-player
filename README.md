@@ -1,9 +1,15 @@
 # media-player
 
+## Sign-in
+
+Users sign in on the `/login` page with [Switch edu-ID](https://eduid.ch) or
+[GitHub](https://github.com). Each identity is its own account: signing in with
+GitHub and with edu-ID, even with the same email, creates two separate accounts.
+`php artisan user:list` shows which service each account signs in with.
+
 ## Sign-in with Switch edu-ID
 
-Users sign in with [Switch edu-ID](https://eduid.ch) only. Each environment
-needs its own OpenID Connect client, registered in the
+Each environment needs its own OpenID Connect client, registered in the
 [Switch Resource Registry](https://rr.aai.switch.ch): one on the edu-ID test
 platform for local development, one on the production platform for the
 production environment.
@@ -89,6 +95,30 @@ following differences:
 - Service Locations:
   - `redirect_uris`: `https://<your-domain>/auth/eduid/callback`.
   - `post_logout_redirect_uris`: `https://<your-domain>`.
+
+## Sign-in with GitHub
+
+Each environment needs its own GitHub OAuth App, because an OAuth App has a
+single callback URL.
+
+1. On GitHub, go to **Settings** > **Developer settings** > **OAuth Apps** (or
+   the same page in your organization's settings) and choose **New OAuth App**.
+2. Fill in the form:
+   - Application name: `BeeScreens Media Player (test)` (or
+     `BeeScreens Media Player` in production).
+   - Homepage URL: `http://localhost:8000` (your `APP_URL`).
+   - Application description: `BeeScreens Media Player test environment.` (or
+     `BeeScreens Media Player production environment.` in production).
+   - Redirect URI: `http://localhost:8000/auth/github/callback` (your `APP_URL`
+     followed by `/auth/github/callback`).
+   - Enable Device Flow: `unchecked`.
+   - Expire user access tokens: `checked`.
+3. Choose **Register application**, then **Generate a new client secret**.
+4. Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `.env`.
+5. Run `php artisan config:clear`, open the application and sign in with GitHub.
+
+GitHub offers no way to end its own session, so signing out only ends the
+session in the application.
 
 ## Debugging PHP
 

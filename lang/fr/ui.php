@@ -3,11 +3,11 @@
 return [
     'common' => [
         'auth' => [
-            'sign_in' => 'Se connecter avec Switch edu-ID',
+            'sign_in' => 'Se connecter',
             'sign_out' => 'Se déconnecter',
             'account_menu' => 'Menu du compte',
             'cancelled' => 'La connexion a été annulée.',
-            'failed' => 'La connexion avec Switch edu-ID a échoué. Veuillez réessayer.',
+            'failed' => 'La connexion a échoué. Veuillez réessayer.',
         ],
         'roles' => [
             'manager' => 'Gestionnaire',
@@ -32,5 +32,12 @@ return [
         'show_message' => 'Afficher le message',
         'hide_message' => 'Masquer le message',
         'message' => 'Livewire est opérationnel.',
+    ],
+    'login' => [
+        'title' => 'Se connecter',
+        'description' => 'Connectez-vous avec Switch edu-ID ou GitHub.',
+        'introduction' => 'Choisissez comment vous connecter.',
+        'with_eduid' => 'Se connecter avec Switch edu-ID',
+        'with_github' => 'Se connecter avec GitHub',
     ],
 ];

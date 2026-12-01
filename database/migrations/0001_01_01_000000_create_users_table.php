@@ -13,11 +13,14 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('eduid_sub')->unique();
+            $table->enum('provider', ['eduid', 'github']);
+            $table->string('provider_id');
             $table->string('name')->nullable();
             $table->string('email')->nullable();
             $table->enum('role', ['manager', 'administrator'])->nullable();
             $table->timestamps();
+
+            $table->unique(['provider', 'provider_id']);
         });
 
         Schema::create('sessions', function (Blueprint $table) {

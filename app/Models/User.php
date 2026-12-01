@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AuthProvider;
 use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 /**
  * The role is not fillable: it is only set by the user:set-role command.
  */
-#[Fillable(['eduid_sub', 'name', 'email'])]
+#[Fillable(['provider', 'provider_id', 'name', 'email'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -31,7 +32,7 @@ class User extends Authenticatable
      */
     public function displayName(): string
     {
-        return $this->name ?? $this->email ?? $this->eduid_sub;
+        return $this->name ?? $this->email ?? $this->provider_id;
     }
 
     /**
@@ -42,6 +43,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'provider' => AuthProvider::class,
             'role' => Role::class,
         ];
     }
