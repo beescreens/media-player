@@ -18,7 +18,6 @@ export default defineConfig({
     ],
     server: {
         host: true,
-        origin: "http://localhost:5173",
         hmr: {
             host: "localhost",
         },

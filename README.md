@@ -1,5 +1,22 @@
 # media-player
 
+## Database
+
+The application uses the MariaDB database of the `mariadb` service in
+`compose.yaml`. `composer dev` starts it, with phpMyAdmin on
+[http://localhost:9090](http://localhost:9090). The tests use a separate
+`testing` database on the same server, created when the database volume is
+first initialized.
+
+If your database volume was created before the `testing` database was added,
+recreate it once (this deletes the local data):
+
+```bash
+docker compose down --volumes mariadb
+docker compose up --detach --wait mariadb
+php artisan migrate:fresh --seed --seeder=DevelopmentSeeder
+```
+
 ## Sign-in
 
 Users sign in on the `/login` page with [Switch edu-ID](https://eduid.ch) or
