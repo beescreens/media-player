@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use RuntimeException;
@@ -10,7 +11,8 @@ use RuntimeException;
 /**
  * Fake data for local development, run by `composer setup`. These users cannot
  * sign in (they have no real edu-ID or GitHub account): sign in with your own
- * account, then manage them from the users page.
+ * account, then manage them from the users page. Each user has a personal
+ * workspace (created by the factory); a few shared workspaces are added.
  */
 class DevelopmentSeeder extends Seeder
 {
@@ -39,5 +41,32 @@ class DevelopmentSeeder extends Seeder
         // Users whose name or email edu-ID did not release.
         User::factory()->create(['name' => null]);
         User::factory()->create(['name' => null, 'email' => null]);
+
+        $this->seedWorkspaces();
+    }
+
+    /**
+     * Seed shared workspaces with owners, members and pending join requests.
+     */
+    private function seedWorkspaces(): void
+    {
+        $users = User::orderBy('id')->get();
+
+        foreach (['BeeScreens Lab', 'Campus Screens', 'Library Displays'] as $index => $name) {
+            $workspace = Workspace::factory()
+                ->withOwner($users[$index])
+                ->when($index === 0, fn ($factory) => $factory->withInvitationLink())
+                ->create(['name' => $name]);
+
+            foreach ($users->slice(3 + $index * 5, 5) as $member) {
+                $workspace->members()->attach($member, ['role' => 'member']);
+            }
+        }
+
+        $invitingWorkspace = Workspace::firstWhere('name', 'BeeScreens Lab');
+
+        foreach ($users->slice(-4, 2) as $user) {
+            $invitingWorkspace->joinRequests()->create(['user_id' => $user->id]);
+        }
     }
 }

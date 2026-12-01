@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 /*
- * Archives Claude Code plans from the session transcript to .agents/plans.
+ * Archives Claude Code plans from the session transcript to .ai/plans.
  *
  * As a hook, the hook input is read as JSON from stdin.
  * Manually: php archive-plan.php --session <session-id> [--all]
@@ -432,7 +432,7 @@ try {
 
     if ($manual && isset($options['all'])) {
         foreach ($cycles as $cycle) {
-            echo writeArchive($cycle, $root.'/.agents/plans').PHP_EOL;
+            echo writeArchive($cycle, $root.'/.ai/plans').PHP_EOL;
         }
 
         exit(0);
@@ -445,7 +445,7 @@ try {
         // Once approved, the archive is rewritten until the outcome is known (the
         // user's next message), then only by the approval itself or a manual run.
         $refresh = $manual || ($input['tool_name'] ?? '') === 'ExitPlanMode' || $cycle['status'] !== 'approved' || ! $cycle['outcomeFinal'];
-        $file = $refresh ? writeArchive($cycle, $root.'/.agents/plans') : null;
+        $file = $refresh ? writeArchive($cycle, $root.'/.ai/plans') : null;
     }
 
     if ($manual) {

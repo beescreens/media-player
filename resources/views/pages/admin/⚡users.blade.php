@@ -66,6 +66,11 @@ new class extends Component
 
 <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-1">
+        <flux:breadcrumbs class="mb-4">
+            <flux:breadcrumbs.item>{{ __('ui.admin.title') }}</flux:breadcrumbs.item>
+            <flux:breadcrumbs.item>{{ __('ui.admin.users.title') }}</flux:breadcrumbs.item>
+        </flux:breadcrumbs>
+
         <flux:heading size="xl" level="1">{{ __('ui.admin.users.title') }}</flux:heading>
         <flux:text>{{ __('ui.admin.users.description') }}</flux:text>
     </div>

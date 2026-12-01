@@ -1,4 +1,58 @@
 <laravel-boost-guidelines>
+=== .ai/modals rules ===
+
+# Modals
+
+- Build every modal with the `<x-modal>` Blade component
+  (`resources/views/components/modal.blade.php`), never with `<flux:modal>`
+  directly. `tests/Feature/ModalStructureTest.php` fails otherwise.
+- The component gives every modal the same structure, as in the Flux
+  documentation: a heading (the close button sits next to it), an optional
+  description, optional content, then the actions on the right after a "Cancel"
+  button.
+- Pass `name`, `heading` and, when useful, `description`. Put the action buttons
+  in the `actions` slot; "Cancel" is added for you.
+- For a form, pass `submit` with the Livewire action (e.g. `submit="create"`)
+  and use `type="submit"` on the button in the `actions` slot.
+
+```blade
+<x-modal
+    name="delete-workspace"
+    :heading="__('ui.workspaces.settings.danger.delete_confirm.heading', ['name' => $workspace->displayName()])"
+    :description="__('ui.workspaces.settings.danger.delete_confirm.text')"
+>
+    <x-slot:actions>
+        <flux:button variant="danger" wire:click="delete">{{ __('ui.workspaces.settings.danger.delete') }}</flux:button>
+    </x-slot:actions>
+</x-modal>
+```
+
+=== .ai/tables rules ===
+
+# Tables
+
+- Every `<flux:table>` starts with a header row: `<flux:table.columns>` with one
+  `<flux:table.column>` per column, before `<flux:table.rows>`.
+  `tests/Feature/TableStructureTest.php` fails otherwise.
+- Translate the column labels, grouped under a `table.columns` key next to the
+  page's other strings (e.g.
+  `ui.workspaces.settings.members.table.columns.name`).
+- Every column gets a visible label, including a column holding row actions
+  ("Actions"). Keep every column left-aligned, the default.
+
+```blade
+<flux:table>
+    <flux:table.columns>
+        <flux:table.column>{{ __('ui.workspaces.settings.members.table.columns.name') }}</flux:table.column>
+        <flux:table.column>{{ __('ui.workspaces.settings.members.table.columns.actions') }}</flux:table.column>
+    </flux:table.columns>
+
+    <flux:table.rows>
+        {{-- ... --}}
+    </flux:table.rows>
+</flux:table>
+```
+
 === foundation rules ===
 
 # Laravel Boost Guidelines
@@ -147,6 +201,19 @@ you're stuck.
 
 - Laravel can be deployed using [Laravel Cloud](https://cloud.laravel.com/),
   which is the fastest way to deploy and scale production Laravel applications.
+
+=== tests rules ===
+
+# Test Enforcement
+
+- Add or update tests for behavior and logic changes when a test provides
+  meaningful regression coverage.
+- Pure copy, styling, and layout-only changes do not require new or updated
+  tests.
+- When test coverage applies, run the affected tests and ensure they pass.
+- Test the changed behavior and its important failure modes, but do not add
+  tests beyond them.
+- Read the `testing-best-practices` skill before writing tests.
 
 === laravel/core rules ===
 

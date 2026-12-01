@@ -2,6 +2,7 @@
 
 use App\Enums\AuthProvider;
 use App\Models\User;
+use App\Models\Workspace;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request;
 use Laravel\Socialite\Facades\Socialite;
@@ -164,3 +165,22 @@ test('signed-in users cannot start another sign-in', function (string $routeName
         ->get(route($routeName))
         ->assertRedirect(route('home'));
 })->with(['eduid.redirect', 'eduid.callback']);
+
+test('signing in gives the user a personal workspace', function () {
+    fakeEduIdUser();
+
+    $this->get(route('eduid.callback'));
+
+    expect(User::sole()->personalWorkspace?->members()->pluck('users.id')->all())->toBe([User::sole()->id]);
+});
+
+test('an existing user without a personal workspace gets one when signing in', function () {
+    fakeEduIdUser();
+    $user = User::factory()->create(['provider_id' => 'pairwise-subject-123']);
+    $user->personalWorkspace->delete();
+
+    $this->get(route('eduid.callback'));
+
+    expect($user->fresh()->personalWorkspace)->not->toBeNull()
+        ->and(Workspace::where('personal_user_id', $user->id)->count())->toBe(1);
+});

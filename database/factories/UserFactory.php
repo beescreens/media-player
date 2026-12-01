@@ -27,6 +27,14 @@ class UserFactory extends Factory
     }
 
     /**
+     * Configure the model factory: like real users, every user gets a personal workspace.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(fn (User $user) => $user->ensurePersonalWorkspace());
+    }
+
+    /**
      * Indicate that the user signs in with GitHub.
      */
     public function withGitHub(): static

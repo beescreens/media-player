@@ -17,6 +17,12 @@
                 <flux:menu.item icon="users" :href="route('admin.users')" wire:navigate>
                     {{ __('ui.admin.users.title') }}
                 </flux:menu.item>
+            @endcan
+
+            @can('viewAny', App\Models\Workspace::class)
+                <flux:menu.item icon="building-office-2" :href="route('admin.workspaces')" wire:navigate>
+                    {{ __('ui.admin.workspaces.title') }}
+                </flux:menu.item>
 
                 <flux:menu.separator />
             @endcan

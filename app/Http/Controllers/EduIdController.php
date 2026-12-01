@@ -50,6 +50,8 @@ class EduIdController extends Controller
             ['name' => $this->fullName($eduIdUser), 'email' => $eduIdUser->getEmail()],
         );
 
+        $user->ensurePersonalWorkspace();
+
         Auth::login($user);
 
         $request->session()->regenerate();

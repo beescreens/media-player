@@ -2,7 +2,7 @@
 .devcontainer/devcontainer-lock.json
 
 # Laravel Boost dependencies
-.agents/plans
+.ai/plans
 .agents/skills/fluxui-development
 .agents/skills/infer-conventions
 .agents/skills/laravel-best-practices

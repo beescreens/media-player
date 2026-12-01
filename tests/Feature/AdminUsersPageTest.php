@@ -23,6 +23,7 @@ test('administrators see the page in their language', function (string $locale, 
         ->get(route('admin.users'), ['Accept-Language' => $locale])
         ->assertOk()
         ->assertSee('<title>'.e($title.' - '.config('app.name')).'</title>', false)
+        ->assertSeeInOrder(['Administration', $title, $title])
         ->assertSeeLivewire('pages::admin.users');
 })->with([
     'English' => ['en', 'Users'],

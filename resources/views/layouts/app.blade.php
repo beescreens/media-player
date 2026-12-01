@@ -22,6 +22,8 @@
     <flux:header container class="border-b border-zinc-200 dark:border-zinc-700">
         <flux:brand :href="route('home')" :name="config('app.name')" wire:navigate />
 
+        <x-workspace-switcher />
+
         <flux:spacer />
 
         <div class="flex items-center gap-2">
@@ -41,7 +43,9 @@
         {{ $slot }}
     </flux:main>
 
-    <flux:toast />
+    @persist('toast')
+        <flux:toast />
+    @endpersist
 
     @livewireScripts
     @fluxScripts
