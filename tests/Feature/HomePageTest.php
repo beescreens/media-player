@@ -10,7 +10,7 @@ test('the home page is rendered in the requested language', function (string $lo
     $response
         ->assertOk()
         ->assertSee("<html lang=\"{$locale}\">", false)
-        ->assertSee("<title>{$title}</title>", false)
+        ->assertSee('<title>'.e($title.' - '.config('app.name')).'</title>', false)
         ->assertSee("<meta name=\"description\" content=\"{$description}\"", false)
         ->assertSee($introduction)
         ->assertSee("aria-label=\"{$themeSwitcher}\"", false)
@@ -61,4 +61,15 @@ test('signed-in users see their initials, and their name and role in the menu', 
     'English, no role' => ['en', null, null],
     'English, manager' => ['en', Role::Manager, 'Manager'],
     'French, administrator' => ['fr', Role::Administrator, 'Administrateur'],
+]);
+
+test('only administrators see the link to the users page', function (?Role $role, bool $seesLink) {
+    $this->actingAs(User::factory()->state(['role' => $role])->create())
+        ->get(route('home'))
+        ->assertOk()
+        ->{$seesLink ? 'assertSee' : 'assertDontSee'}(route('admin.users'), false);
+})->with([
+    'administrator' => [Role::Administrator, true],
+    'manager' => [Role::Manager, false],
+    'no role' => [null, false],
 ]);

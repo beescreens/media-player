@@ -13,6 +13,14 @@
 
             <flux:menu.separator />
 
+            @can('viewAny', App\Models\User::class)
+                <flux:menu.item icon="users" :href="route('admin.users')" wire:navigate>
+                    {{ __('ui.admin.users.title') }}
+                </flux:menu.item>
+
+                <flux:menu.separator />
+            @endcan
+
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
 

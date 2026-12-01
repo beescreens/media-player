@@ -40,4 +40,22 @@ return [
         'with_eduid' => 'Sign in with Switch edu-ID',
         'with_github' => 'Sign in with GitHub',
     ],
+    'admin' => [
+        'users' => [
+            'title' => 'Users',
+            'description' => 'Change the role of each person who has signed in.',
+            'search' => 'Search by name or email',
+            'no_role' => 'No role',
+            'own_role' => 'You cannot change your own role.',
+            'role_updated' => 'Role of :name updated.',
+            'table' => [
+                'columns' => [
+                    'name' => 'Name',
+                    'email' => 'Email',
+                    'role' => 'Role',
+                ],
+                'empty' => 'No users found.',
+            ],
+        ],
+    ],
 ];
