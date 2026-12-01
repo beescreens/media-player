@@ -25,9 +25,10 @@ class ListUsers extends Command
         }
 
         $this->table(
-            ['ID', 'Name', 'Email', 'Role'],
+            ['ID', 'Provider', 'Name', 'Email', 'Role'],
             $users->map(fn (User $user): array => [
                 $user->id,
+                $user->provider->label(),
                 $user->name,
                 $user->email,
                 $user->role?->value,

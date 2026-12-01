@@ -3,11 +3,11 @@
 return [
     'common' => [
         'auth' => [
-            'sign_in' => 'Sign in with Switch edu-ID',
+            'sign_in' => 'Sign in',
             'sign_out' => 'Sign out',
             'account_menu' => 'Account menu',
             'cancelled' => 'Sign-in was cancelled.',
-            'failed' => 'Sign-in with Switch edu-ID failed. Please try again.',
+            'failed' => 'Sign-in failed. Please try again.',
         ],
         'roles' => [
             'manager' => 'Manager',
@@ -32,5 +32,12 @@ return [
         'show_message' => 'Show message',
         'hide_message' => 'Hide message',
         'message' => 'Livewire is up and running.',
+    ],
+    'login' => [
+        'title' => 'Sign in',
+        'description' => 'Sign in with Switch edu-ID or GitHub.',
+        'introduction' => 'Choose how you want to sign in.',
+        'with_eduid' => 'Sign in with Switch edu-ID',
+        'with_github' => 'Sign in with GitHub',
     ],
 ];
