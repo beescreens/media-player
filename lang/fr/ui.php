@@ -10,16 +10,20 @@ return [
             'failed' => 'La connexion a échoué. Veuillez réessayer.',
         ],
         'administrator' => 'Administrateur',
-        'locale_switcher' => 'Changer de langue',
-        'locales' => [
-            'en' => 'Anglais',
-            'fr' => 'Français',
+        'locale_switcher' => [
+            'label' => 'Changer de langue',
+            'options' => [
+                'en' => 'Anglais',
+                'fr' => 'Français',
+            ],
         ],
-        'theme_switcher' => 'Changer de thème',
-        'themes' => [
-            'light' => 'Clair',
-            'dark' => 'Sombre',
-            'system' => 'Système',
+        'theme_switcher' => [
+            'label' => 'Changer de thème',
+            'options' => [
+                'light' => 'Clair',
+                'dark' => 'Sombre',
+                'system' => 'Système',
+            ],
         ],
     ],
     'home' => [

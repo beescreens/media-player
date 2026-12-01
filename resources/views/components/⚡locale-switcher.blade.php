@@ -24,7 +24,7 @@ new class extends Component
      */
     public function localeName(Locale $locale): string
     {
-        $key = "ui.common.locales.{$locale->value}";
+        $key = "ui.common.locale_switcher.options.{$locale->value}";
         $nativeName = __($key, locale: $locale->value);
 
         if ($locale->value === app()->getLocale()) {
@@ -38,7 +38,7 @@ new class extends Component
 
 <div>
     <flux:dropdown align="end">
-        <flux:button variant="ghost" square icon="language" :aria-label="__('ui.common.locale_switcher')" />
+        <flux:button variant="ghost" square icon="language" :aria-label="__('ui.common.locale_switcher.label')" />
 
         <flux:menu>
             @foreach (Locale::cases() as $locale)

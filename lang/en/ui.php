@@ -10,16 +10,20 @@ return [
             'failed' => 'Sign-in failed. Please try again.',
         ],
         'administrator' => 'Administrator',
-        'locale_switcher' => 'Change language',
-        'locales' => [
-            'en' => 'English',
-            'fr' => 'French',
+        'locale_switcher' => [
+            'label' => 'Change language',
+            'options' => [
+                'en' => 'English',
+                'fr' => 'French',
+            ],
         ],
-        'theme_switcher' => 'Change theme',
-        'themes' => [
-            'light' => 'Light',
-            'dark' => 'Dark',
-            'system' => 'System',
+        'theme_switcher' => [
+            'label' => 'Change theme',
+            'options' => [
+                'light' => 'Light',
+                'dark' => 'Dark',
+                'system' => 'System',
+            ],
         ],
     ],
     'home' => [
