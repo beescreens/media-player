@@ -1,26 +1,22 @@
 <?php
 
-use App\Enums\Role;
 use App\Models\User;
 use Livewire\Livewire;
 
 function administrator(): User
 {
-    return User::factory()->withRole(Role::Administrator)->create(['name' => 'Admin Person']);
+    return User::factory()->admin()->create(['name' => 'Admin Person']);
 }
 
 test('guests are sent to sign in', function () {
     $this->get(route('admin.users'))->assertRedirect(route('login'));
 });
 
-test('only administrators can open the page', function (?Role $role) {
-    $this->actingAs(User::factory()->state(['role' => $role])->create())
+test('only administrators can open the page', function () {
+    $this->actingAs(User::factory()->create())
         ->get(route('admin.users'))
         ->assertForbidden();
-})->with([
-    'no role' => [null],
-    'manager' => [Role::Manager],
-]);
+});
 
 test('administrators see the page in their language', function (string $locale, string $title) {
     $this->actingAs(administrator())
@@ -33,16 +29,16 @@ test('administrators see the page in their language', function (string $locale, 
     'French' => ['fr', 'Utilisateurs'],
 ]);
 
-test('administrators see the users with their role', function () {
+test('administrators see the users with their provider and administrator status', function () {
     $this->actingAs(administrator());
-    User::factory()->withRole(Role::Manager)->create(['name' => 'Ada Lovelace', 'email' => 'ada@example.ch']);
-    User::factory()->create(['name' => 'Alan Turing', 'email' => 'alan@example.ch']);
+    User::factory()->admin()->create(['name' => 'Ada Lovelace', 'email' => 'ada@example.ch']);
+    User::factory()->withGitHub()->create(['name' => 'Alan Turing', 'email' => 'alan@example.ch']);
 
     Livewire::test('pages::admin.users')
-        ->assertSeeInOrder(['Ada Lovelace', 'ada@example.ch', 'Alan Turing', 'alan@example.ch'])
+        ->assertSeeInOrder(['Ada Lovelace', 'ada@example.ch', 'Switch edu-ID', 'Alan Turing', 'alan@example.ch', 'GitHub'])
         ->assertSeeHtmlInOrder([
-            'Ada Lovelace', 'selected="selected"', 'value="manager"',
-            'Alan Turing', 'selected="selected"', 'value=""',
+            'Ada Lovelace', 'updateAdmin('.User::firstWhere('name', 'Ada Lovelace')->id.', false)',
+            'Alan Turing', 'updateAdmin('.User::firstWhere('name', 'Alan Turing')->id.', true)',
         ]);
 });
 
@@ -78,50 +74,40 @@ test('users are paginated', function () {
         ->assertDontSee('Admin Person');
 });
 
-test('administrators can set and remove a role', function (string $role, ?Role $expectedRole) {
+test('administrators can grant and remove the administrator rights', function (bool $wasAdmin, bool $isAdmin) {
     $this->actingAs(administrator());
-    $user = User::factory()->withRole(Role::Manager)->create(['name' => 'Ada Lovelace']);
+    $user = User::factory()->state(['is_admin' => $wasAdmin])->create(['name' => 'Ada Lovelace']);
 
     Livewire::test('pages::admin.users')
-        ->call('updateRole', $user->id, $role)
-        ->assertHasNoErrors();
+        ->call('updateAdmin', $user->id, $isAdmin)
+        ->assertHasNoErrors()
+        ->assertSeeHtml('updateAdmin('.$user->id.', '.($isAdmin ? 'false' : 'true').')');
 
-    expect($user->fresh()->role)->toBe($expectedRole);
+    expect($user->fresh()->is_admin)->toBe($isAdmin);
 })->with([
-    'administrator' => ['administrator', Role::Administrator],
-    'no role' => ['', null],
+    'grant' => [false, true],
+    'remove' => [true, false],
 ]);
 
-test('an unknown role is rejected', function () {
-    $this->actingAs(administrator());
-    $user = User::factory()->withRole(Role::Manager)->create();
-
-    Livewire::test('pages::admin.users')
-        ->call('updateRole', $user->id, 'owner')
-        ->assertHasErrors(['role']);
-
-    expect($user->fresh()->role)->toBe(Role::Manager);
-});
-
-test('administrators cannot change their own role', function () {
+test('administrators cannot change their own status', function () {
     $administrator = administrator();
     $this->actingAs($administrator);
 
     Livewire::test('pages::admin.users')
-        ->assertSee('You cannot change your own role.')
-        ->call('updateRole', $administrator->id, '')
+        ->assertSee('You cannot change your own administrator status.')
+        ->call('updateAdmin', $administrator->id, false)
         ->assertForbidden();
 
-    expect($administrator->fresh()->role)->toBe(Role::Administrator);
+    expect($administrator->fresh()->is_admin)->toBeTrue();
 });
 
-test('managers cannot change roles even by calling the action', function () {
-    $this->actingAs(User::factory()->withRole(Role::Manager)->create());
+test('other users cannot grant administrator rights even by calling the action', function () {
+    $this->actingAs(User::factory()->create());
     $user = User::factory()->create();
 
     Livewire::test('pages::admin.users')
-        ->call('updateRole', $user->id, 'administrator')
+        ->call('updateAdmin', $user->id, true)
         ->assertForbidden();
 
-    expect($user->fresh()->role)->toBeNull();
+    expect($user->fresh()->is_admin)->toBeFalse();
 });

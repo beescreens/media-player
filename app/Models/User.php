@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\AuthProvider;
-use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,7 +10,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * The role is not fillable: it is only set by the user:set-role command.
+ * The administrator flag is not fillable: it is only set by the
+ * user:grant-admin and user:revoke-admin commands and the users page.
  */
 #[Fillable(['provider', 'provider_id', 'name', 'email'])]
 class User extends Authenticatable
@@ -20,12 +20,14 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
-     * Determine whether the user has the given role or a higher one.
+     * The model's default values, matching the database defaults so that a
+     * user created in the current request has them too.
+     *
+     * @var array<string, mixed>
      */
-    public function hasRole(Role $role): bool
-    {
-        return $this->role?->isAtLeast($role) ?? false;
-    }
+    protected $attributes = [
+        'is_admin' => false,
+    ];
 
     /**
      * Get the name to display for the user.
@@ -44,7 +46,7 @@ class User extends Authenticatable
     {
         return [
             'provider' => AuthProvider::class,
-            'role' => Role::class,
+            'is_admin' => 'boolean',
         ];
     }
 }

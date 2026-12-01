@@ -9,10 +9,7 @@ return [
             'cancelled' => 'Sign-in was cancelled.',
             'failed' => 'Sign-in failed. Please try again.',
         ],
-        'roles' => [
-            'manager' => 'Manager',
-            'administrator' => 'Administrator',
-        ],
+        'administrator' => 'Administrator',
         'locale_switcher' => 'Change language',
         'locales' => [
             'en' => 'English',
@@ -43,16 +40,17 @@ return [
     'admin' => [
         'users' => [
             'title' => 'Users',
-            'description' => 'Change the role of each person who has signed in.',
+            'description' => 'Choose who can administer the application.',
             'search' => 'Search by name or email',
-            'no_role' => 'No role',
-            'own_role' => 'You cannot change your own role.',
-            'role_updated' => 'Role of :name updated.',
+            'not_admin' => 'Not an administrator',
+            'own_status' => 'You cannot change your own administrator status.',
+            'admin_updated' => 'Administrator status of :name updated.',
             'table' => [
                 'columns' => [
                     'name' => 'Name',
                     'email' => 'Email',
-                    'role' => 'Role',
+                    'provider' => 'Signs in with',
+                    'administrator' => 'Administrator',
                 ],
                 'empty' => 'No users found.',
             ],

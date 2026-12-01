@@ -23,8 +23,3 @@ Route::post('/logout', LogoutController::class)->middleware('auth')->name('logou
 Route::livewire('/admin/users', 'pages::admin.users')
     ->middleware(['auth', 'can:viewAny,'.User::class])
     ->name('admin.users');
-
-Route::middleware('guest')->group(function () {
-    Route::get('/auth/eduid', [EduIdController::class, 'redirect'])->name('login');
-    Route::get('/auth/eduid/callback', [EduIdController::class, 'callback'])->name('eduid.callback');
-});

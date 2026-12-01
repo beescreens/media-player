@@ -69,11 +69,11 @@ secret in the token request body (`client_secret_post`).
 10. Update the required environment variables in `.env`.
 11. Run `php artisan config:clear`, open the application and sign in with your
     test account.
-12. Give yourself a role (you must have signed in once):
+12. Make yourself an administrator (you must have signed in once):
 
     ```bash
     php artisan user:list
-    php artisan user:set-role <id-or-email> administrator
+    php artisan user:grant-admin <id-or-email>
     ```
 
 To test the sign-in flow, you can use or create a test account on the edu-ID

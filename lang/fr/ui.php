@@ -9,10 +9,7 @@ return [
             'cancelled' => 'La connexion a été annulée.',
             'failed' => 'La connexion a échoué. Veuillez réessayer.',
         ],
-        'roles' => [
-            'manager' => 'Gestionnaire',
-            'administrator' => 'Administrateur',
-        ],
+        'administrator' => 'Administrateur',
         'locale_switcher' => 'Changer de langue',
         'locales' => [
             'en' => 'Anglais',
@@ -43,16 +40,17 @@ return [
     'admin' => [
         'users' => [
             'title' => 'Utilisateurs',
-            'description' => 'Modifiez le rôle de chaque personne qui s\'est connectée.',
+            'description' => 'Choisissez qui peut administrer l\'application.',
             'search' => 'Rechercher par nom ou e-mail',
-            'no_role' => 'Aucun rôle',
-            'own_role' => 'Vous ne pouvez pas modifier votre propre rôle.',
-            'role_updated' => 'Rôle de :name mis à jour.',
+            'not_admin' => 'Pas administrateur',
+            'own_status' => 'Vous ne pouvez pas modifier votre propre statut d\'administrateur.',
+            'admin_updated' => 'Statut d\'administrateur de :name mis à jour.',
             'table' => [
                 'columns' => [
                     'name' => 'Nom',
                     'email' => 'E-mail',
-                    'role' => 'Rôle',
+                    'provider' => 'Se connecte avec',
+                    'administrator' => 'Administrateur',
                 ],
                 'empty' => 'Aucun utilisateur trouvé.',
             ],

@@ -2,16 +2,16 @@
 
 namespace App\Console\Commands;
 
-use App\Console\Commands\Concerns\ResolvesUsersAndRoles;
+use App\Console\Commands\Concerns\ResolvesUsers;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('user:remove-role {user : The ID or email of the user}')]
-#[Description('Remove the role of a user')]
-class RemoveUserRole extends Command
+#[Signature('user:grant-admin {user : The ID or email of the user}')]
+#[Description('Make a user an administrator')]
+class GrantAdmin extends Command
 {
-    use ResolvesUsersAndRoles;
+    use ResolvesUsers;
 
     /**
      * Execute the console command.
@@ -24,9 +24,9 @@ class RemoveUserRole extends Command
             return self::FAILURE;
         }
 
-        $user->forceFill(['role' => null])->save();
+        $user->forceFill(['is_admin' => true])->save();
 
-        $this->components->info("[{$user->displayName()}] no longer has a role.");
+        $this->components->info("[{$user->displayName()}] is now an administrator.");
 
         return self::SUCCESS;
     }

@@ -6,8 +6,8 @@
             <div class="flex flex-col items-start gap-1 px-2 py-1.5">
                 <flux:heading>{{ auth()->user()->displayName() }}</flux:heading>
 
-                @if (auth()->user()->role)
-                    <flux:badge size="sm">{{ __('ui.common.roles.'.auth()->user()->role->value) }}</flux:badge>
+                @if (auth()->user()->is_admin)
+                    <flux:badge size="sm">{{ __('ui.common.administrator') }}</flux:badge>
                 @endif
             </div>
 

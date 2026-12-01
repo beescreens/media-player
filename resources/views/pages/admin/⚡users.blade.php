@@ -1,11 +1,8 @@
 <?php
 
-use App\Enums\Role;
 use App\Models\User;
 use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -42,23 +39,18 @@ new class extends Component
     }
 
     /**
-     * Set the role of the given user, or remove it when the role is empty.
+     * Make the given user an administrator, or remove their administrator rights.
      */
-    public function updateRole(int $userId, string $role): void
+    public function updateAdmin(int $userId, bool $isAdmin): void
     {
         $user = User::findOrFail($userId);
 
-        $this->authorize('updateRole', $user);
+        $this->authorize('updateAdmin', $user);
 
-        Validator::validate(
-            ['role' => $role === '' ? null : $role],
-            ['role' => ['nullable', Rule::enum(Role::class)]],
-        );
-
-        $user->forceFill(['role' => Role::tryFrom($role)])->save();
+        $user->forceFill(['is_admin' => $isAdmin])->save();
 
         Flux::toast(
-            text: __('ui.admin.users.role_updated', ['name' => $user->displayName()]),
+            text: __('ui.admin.users.admin_updated', ['name' => $user->displayName()]),
             variant: 'success',
         );
     }
@@ -91,7 +83,8 @@ new class extends Component
         <flux:table.columns>
             <flux:table.column>{{ __('ui.admin.users.table.columns.name') }}</flux:table.column>
             <flux:table.column>{{ __('ui.admin.users.table.columns.email') }}</flux:table.column>
-            <flux:table.column>{{ __('ui.admin.users.table.columns.role') }}</flux:table.column>
+            <flux:table.column>{{ __('ui.admin.users.table.columns.provider') }}</flux:table.column>
+            <flux:table.column>{{ __('ui.admin.users.table.columns.administrator') }}</flux:table.column>
         </flux:table.columns>
 
         <flux:table.rows>
@@ -99,37 +92,28 @@ new class extends Component
                 <flux:table.row wire:key="user-{{ $user->id }}">
                     <flux:table.cell variant="strong">{{ $user->name }}</flux:table.cell>
                     <flux:table.cell>{{ $user->email }}</flux:table.cell>
+                    <flux:table.cell>{{ $user->provider->label() }}</flux:table.cell>
                     <flux:table.cell>
-                        @can('updateRole', $user)
-                            <flux:select
-                                size="sm"
-                                wire:change="updateRole({{ $user->id }}, $event.target.value)"
-                                :aria-label="__('ui.admin.users.table.columns.role').' - '.$user->displayName()"
-                                class="max-w-48"
-                            >
-                                <flux:select.option value="" :selected="$user->role === null">
-                                    {{ __('ui.admin.users.no_role') }}
-                                </flux:select.option>
-
-                                @foreach (Role::cases() as $role)
-                                    <flux:select.option :value="$role->value" :selected="$user->role === $role">
-                                        {{ __('ui.common.roles.'.$role->value) }}
-                                    </flux:select.option>
-                                @endforeach
-                            </flux:select>
+                        @can('updateAdmin', $user)
+                            <flux:switch
+                                :checked="$user->is_admin"
+                                wire:change="updateAdmin({{ $user->id }}, {{ $user->is_admin ? 'false' : 'true' }})"
+                                :aria-label="__('ui.admin.users.table.columns.administrator').' - '.$user->displayName()"
+                                align="left"
+                            />
                         @else
                             <div class="flex items-center gap-2">
                                 <flux:badge size="sm">
-                                    {{ $user->role ? __('ui.common.roles.'.$user->role->value) : __('ui.admin.users.no_role') }}
+                                    {{ $user->is_admin ? __('ui.common.administrator') : __('ui.admin.users.not_admin') }}
                                 </flux:badge>
-                                <flux:text size="sm">{{ __('ui.admin.users.own_role') }}</flux:text>
+                                <flux:text size="sm">{{ __('ui.admin.users.own_status') }}</flux:text>
                             </div>
                         @endcan
                     </flux:table.cell>
                 </flux:table.row>
             @empty
                 <flux:table.row>
-                    <flux:table.cell colspan="3">{{ __('ui.admin.users.table.empty') }}</flux:table.cell>
+                    <flux:table.cell colspan="4">{{ __('ui.admin.users.table.empty') }}</flux:table.cell>
                 </flux:table.row>
             @endforelse
         </flux:table.rows>

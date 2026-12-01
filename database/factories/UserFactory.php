@@ -3,7 +3,6 @@
 namespace Database\Factories;
 
 use App\Enums\AuthProvider;
-use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -32,17 +31,17 @@ class UserFactory extends Factory
      */
     public function withGitHub(): static
     {
-        return $this->state([
+        return $this->state(fn (): array => [
             'provider' => AuthProvider::GitHub,
             'provider_id' => (string) fake()->unique()->randomNumber(8),
         ]);
     }
 
     /**
-     * Indicate that the user has the given role.
+     * Indicate that the user is an administrator.
      */
-    public function withRole(Role $role): static
+    public function admin(): static
     {
-        return $this->state(['role' => $role]);
+        return $this->state(['is_admin' => true]);
     }
 }
