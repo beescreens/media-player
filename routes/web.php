@@ -3,6 +3,7 @@
 use App\Http\Controllers\EduIdController;
 use App\Http\Controllers\GitHubController;
 use App\Http\Controllers\LogoutController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 Route::livewire('/', 'pages::home')->name('home');
@@ -18,3 +19,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', LogoutController::class)->middleware('auth')->name('logout');
+
+Route::livewire('/admin/users', 'pages::admin.users')
+    ->middleware(['auth', 'can:viewAny,'.User::class])
+    ->name('admin.users');

@@ -9,10 +9,7 @@ return [
             'cancelled' => 'Sign-in was cancelled.',
             'failed' => 'Sign-in failed. Please try again.',
         ],
-        'roles' => [
-            'manager' => 'Manager',
-            'administrator' => 'Administrator',
-        ],
+        'administrator' => 'Administrator',
         'locale_switcher' => 'Change language',
         'locales' => [
             'en' => 'English',
@@ -39,5 +36,24 @@ return [
         'introduction' => 'Choose how you want to sign in.',
         'with_eduid' => 'Sign in with Switch edu-ID',
         'with_github' => 'Sign in with GitHub',
+    ],
+    'admin' => [
+        'users' => [
+            'title' => 'Users',
+            'description' => 'Choose who can administer the application.',
+            'search' => 'Search by name or email',
+            'not_admin' => 'Not an administrator',
+            'own_status' => 'You cannot change your own administrator status.',
+            'admin_updated' => 'Administrator status of :name updated.',
+            'table' => [
+                'columns' => [
+                    'name' => 'Name',
+                    'email' => 'Email',
+                    'provider' => 'Signs in with',
+                    'administrator' => 'Administrator',
+                ],
+                'empty' => 'No users found.',
+            ],
+        ],
     ],
 ];

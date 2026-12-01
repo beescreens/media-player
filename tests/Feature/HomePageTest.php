@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\Role;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -10,7 +9,7 @@ test('the home page is rendered in the requested language', function (string $lo
     $response
         ->assertOk()
         ->assertSee("<html lang=\"{$locale}\">", false)
-        ->assertSee("<title>{$title}</title>", false)
+        ->assertSee('<title>'.e($title.' - '.config('app.name')).'</title>', false)
         ->assertSee("<meta name=\"description\" content=\"{$description}\"", false)
         ->assertSee($introduction)
         ->assertSee("aria-label=\"{$themeSwitcher}\"", false)
@@ -38,8 +37,8 @@ test('guests are offered to sign in', function () {
         ->assertDontSee('Sign out');
 });
 
-test('signed-in users see their initials, and their name and role in the menu', function (string $locale, ?Role $role, ?string $roleLabel) {
-    $user = User::factory()->state(['role' => $role])->create(['name' => 'Ada Lovelace']);
+test('signed-in users see their initials, their name and whether they are an administrator in the menu', function (string $locale, bool $isAdmin) {
+    $user = User::factory()->state(['is_admin' => $isAdmin])->create(['name' => 'Ada Lovelace']);
 
     $response = $this->actingAs($user)
         ->get(route('home'), ['Accept-Language' => $locale])
@@ -48,17 +47,25 @@ test('signed-in users see their initials, and their name and role in the menu', 
         ->assertSee(route('logout'), false)
         ->assertDontSee(__('ui.common.auth.sign_in', locale: $locale));
 
-    foreach (Role::cases() as $otherRole) {
-        if ($otherRole !== $role) {
-            $response->assertDontSee(__("ui.common.roles.{$otherRole->value}", locale: $locale));
-        }
-    }
+    $administratorBadge = __('ui.common.administrator', locale: $locale);
 
-    if ($roleLabel !== null) {
-        $response->assertSeeInOrder(['Ada Lovelace', $roleLabel]);
+    if ($isAdmin) {
+        $response->assertSeeInOrder(['Ada Lovelace', $administratorBadge]);
+    } else {
+        $response->assertDontSee($administratorBadge);
     }
 })->with([
-    'English, no role' => ['en', null, null],
-    'English, manager' => ['en', Role::Manager, 'Manager'],
-    'French, administrator' => ['fr', Role::Administrator, 'Administrateur'],
+    'English, not an administrator' => ['en', false],
+    'English, administrator' => ['en', true],
+    'French, administrator' => ['fr', true],
+]);
+
+test('only administrators see the link to the users page', function (bool $isAdmin) {
+    $this->actingAs(User::factory()->state(['is_admin' => $isAdmin])->create())
+        ->get(route('home'))
+        ->assertOk()
+        ->{$isAdmin ? 'assertSee' : 'assertDontSee'}(route('admin.users'), false);
+})->with([
+    'administrator' => [true],
+    'not an administrator' => [false],
 ]);

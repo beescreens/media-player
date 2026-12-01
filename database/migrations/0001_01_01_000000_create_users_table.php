@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('provider_id');
             $table->string('name')->nullable();
             $table->string('email')->nullable();
-            $table->enum('role', ['manager', 'administrator'])->nullable();
+            $table->boolean('is_admin')->default(false);
             $table->timestamps();
 
             $table->unique(['provider', 'provider_id']);

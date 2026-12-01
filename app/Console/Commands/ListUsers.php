@@ -8,7 +8,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('user:list')]
-#[Description('List the users and their role')]
+#[Description('List the users')]
 class ListUsers extends Command
 {
     /**
@@ -25,13 +25,13 @@ class ListUsers extends Command
         }
 
         $this->table(
-            ['ID', 'Provider', 'Name', 'Email', 'Role'],
+            ['ID', 'Provider', 'Name', 'Email', 'Admin'],
             $users->map(fn (User $user): array => [
                 $user->id,
                 $user->provider->label(),
                 $user->name,
                 $user->email,
-                $user->role?->value,
+                $user->is_admin ? 'Yes' : '',
             ]),
         );
 
