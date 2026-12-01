@@ -123,8 +123,8 @@ you're stuck.
   existing Artisan commands over custom tinker code.
 - Always use single quotes to prevent shell expansion:
   `php artisan tinker --execute 'Your::code();'`
-    - Double quotes for PHP strings inside:
-      `php artisan tinker --execute 'User::where("active", true)->count();'`
+  - Double quotes for PHP strings inside:
+    `php artisan tinker --execute 'User::where("active", true)->count();'`
 
 === php rules ===
 
