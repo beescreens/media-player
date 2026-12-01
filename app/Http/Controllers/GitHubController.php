@@ -41,6 +41,8 @@ class GitHubController extends Controller
             ['name' => $gitHubUser->getName() ?? $gitHubUser->getNickname(), 'email' => $gitHubUser->getEmail()],
         );
 
+        $user->ensurePersonalWorkspace();
+
         Auth::login($user);
 
         $request->session()->regenerate();

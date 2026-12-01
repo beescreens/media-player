@@ -1,7 +1,7 @@
 ---
 name: archive-plan
 description:
-  Archive a Claude Code plan in .agents/plans, with the initial request, the
+  Archive a Claude Code plan in .ai/plans, with the initial request, the
   comments, the questions and answers, the final plan and its outcome. Use
   whenever the user asks to archive, save, store, export or refresh a plan made
   in plan mode, asks where past plans are, or says that a plan archive is

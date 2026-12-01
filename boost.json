@@ -1,5 +1,8 @@
 {
-    "agents": ["claude_code", "copilot"],
+    "agents": [
+        "claude_code",
+        "copilot"
+    ],
     "cloud": false,
     "guidelines": true,
     "mcp": true,
@@ -9,6 +12,7 @@
         "infer-conventions",
         "laravel-best-practices",
         "testing-best-practices",
+        "socialite-development",
         "fluxui-development",
         "livewire-development",
         "tailwindcss-development"

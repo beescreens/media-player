@@ -2,6 +2,8 @@
 
 use App\Enums\AuthProvider;
 use App\Models\User;
+use App\Models\Workspace;
+use App\Models\WorkspaceJoinRequest;
 use Database\Seeders\DevelopmentSeeder;
 
 test('the development seeder creates administrators, other users and users of every provider', function () {
@@ -15,6 +17,11 @@ test('the development seeder creates administrators, other users and users of ev
         ->and(User::where('is_admin', false)->exists())->toBeTrue()
         ->and(User::count())->toBeGreaterThan(25)
         ->and(User::whereNull('name')->exists())->toBeTrue();
+
+    expect(User::doesntHave('personalWorkspace')->exists())->toBeFalse()
+        ->and(Workspace::whereNull('personal_user_id')->count())->toBe(3)
+        ->and(Workspace::whereNotNull('invitation_token')->count())->toBe(1)
+        ->and(WorkspaceJoinRequest::count())->toBe(2);
 });
 
 test('the development seeder refuses to run in production', function () {
