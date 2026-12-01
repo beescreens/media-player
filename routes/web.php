@@ -3,6 +3,7 @@
 use App\Http\Controllers\EduIdController;
 use App\Http\Controllers\GitHubController;
 use App\Http\Controllers\LogoutController;
+use App\Http\Controllers\SlideMediaController;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Route;
@@ -45,4 +46,26 @@ Route::middleware('auth')->group(function () {
         ->name('workspaces.settings.members');
 
     Route::livewire('/join/{token}', 'pages::workspaces.join')->name('workspaces.join');
+
+    Route::livewire('/workspaces/{workspace}/slideshows/create', 'pages::slideshows.create')
+        ->can('view', 'workspace')
+        ->name('slideshows.create');
+
+    Route::prefix('/slideshows/{slideshow}/settings')
+        ->can('update', 'slideshow')
+        ->group(function () {
+            Route::livewire('/', 'pages::slideshows.settings.general')->name('slideshows.settings');
+            Route::livewire('/media', 'pages::slideshows.settings.media')->name('slideshows.settings.media');
+            Route::livewire('/order', 'pages::slideshows.settings.order')->name('slideshows.settings.order');
+        });
 });
+
+Route::livewire('/slideshows', 'pages::slideshows.index')->name('slideshows.index');
+
+Route::livewire('/slideshows/{slideshow}', 'pages::slideshows.show')->name('slideshows.show');
+
+Route::livewire('/slideshows/{slideshow}/play', 'pages::slideshows.play')->name('slideshows.play');
+
+Route::get('/slideshows/{slideshow}/slides/{slide}', SlideMediaController::class)
+    ->scopeBindings()
+    ->name('slideshows.media');

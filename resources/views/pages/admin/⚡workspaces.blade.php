@@ -83,9 +83,11 @@ new class extends Component
                 <flux:table.row wire:key="workspace-{{ $workspace->id }}">
                     <flux:table.cell variant="strong">
                         <flux:link :href="route('workspaces.show', $workspace)" wire:navigate>
-                            {{ $workspace->isPersonal()
+                            {{
+                                $workspace->isPersonal()
                                 ? __('ui.admin.workspaces.personal_of', ['name' => $workspace->personalUser->displayName()])
-                                : $workspace->name }}
+                                : $workspace->name
+                            }}
                         </flux:link>
                     </flux:table.cell>
                     <flux:table.cell>{{ $workspace->members_count }}</flux:table.cell>

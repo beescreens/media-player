@@ -61,14 +61,12 @@ test('members can open a shared workspace and non-members cannot', function () {
     $this->actingAs(User::factory()->create())->get(route('workspaces.show', $workspace))->assertForbidden();
 });
 
-test('the switcher lists only the signed-in user\'s workspaces, personal first', function () {
-    $user = User::factory()->create();
-    Workspace::factory()->withMember($user)->create(['name' => 'Zebra Screens']);
-    Workspace::factory()->withOwner($user)->create(['name' => 'Alpha Screens']);
-    Workspace::factory()->create(['name' => 'Hidden Screens']);
-
-    $this->actingAs($user)->get(route('home'), ['Accept-Language' => 'en'])
+test('the header links to the workspaces next to the slideshows, for signed-in users only', function () {
+    $this->actingAs(User::factory()->create())->get(route('home'), ['Accept-Language' => 'en'])
         ->assertOk()
-        ->assertSeeInOrder(['Personal workspace', 'Alpha Screens', 'Zebra Screens', 'All workspaces'])
-        ->assertDontSee('Hidden Screens');
+        ->assertSeeInOrder(['href="'.route('workspaces.index').'"', 'Workspaces', 'href="'.route('slideshows.index').'"', 'Slideshows'], escape: false);
+
+    $this->app['auth']->logout();
+
+    $this->get(route('home'))->assertDontSee('href="'.route('workspaces.index').'"', escape: false);
 });

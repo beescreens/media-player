@@ -101,7 +101,10 @@ new class extends Component
             @endif
 
             <div>
-                <flux:button type="submit" variant="primary">{{ __('ui.workspaces.settings.general.save') }}</flux:button>
+                <flux:button
+                    type="submit"
+                    variant="primary"
+                >{{ __('ui.workspaces.settings.general.save') }}</flux:button>
             </div>
         </form>
     @endcan
@@ -129,7 +132,10 @@ new class extends Component
                                 <flux:button icon="arrow-right-start-on-rectangle">{{ __('ui.workspaces.settings.danger.leave') }}</flux:button>
                             </flux:modal.trigger>
                         @else
-                            <flux:button icon="arrow-right-start-on-rectangle" disabled>{{ __('ui.workspaces.settings.danger.leave') }}</flux:button>
+                            <flux:button
+                                icon="arrow-right-start-on-rectangle"
+                                disabled
+                            >{{ __('ui.workspaces.settings.danger.leave') }}</flux:button>
                         @endcan
                     </div>
                 @endif
@@ -142,7 +148,10 @@ new class extends Component
                         </div>
 
                         <flux:modal.trigger name="delete-workspace">
-                            <flux:button variant="danger" icon="trash">{{ __('ui.workspaces.settings.danger.delete') }}</flux:button>
+                            <flux:button
+                                variant="danger"
+                                icon="trash"
+                            >{{ __('ui.workspaces.settings.danger.delete') }}</flux:button>
                         </flux:modal.trigger>
                     </div>
                 @endcan
@@ -155,7 +164,10 @@ new class extends Component
                     :description="__('ui.workspaces.settings.danger.leave_confirm.text')"
                 >
                     <x-slot:actions>
-                        <flux:button variant="danger" wire:click="leave">{{ __('ui.workspaces.settings.danger.leave') }}</flux:button>
+                        <flux:button
+                            variant="danger"
+                            wire:click="leave"
+                        >{{ __('ui.workspaces.settings.danger.leave') }}</flux:button>
                     </x-slot:actions>
                 </x-modal>
             @endcan
@@ -167,7 +179,10 @@ new class extends Component
                     :description="__('ui.workspaces.settings.danger.delete_confirm.text')"
                 >
                     <x-slot:actions>
-                        <flux:button variant="danger" wire:click="delete">{{ __('ui.workspaces.settings.danger.delete') }}</flux:button>
+                        <flux:button
+                            variant="danger"
+                            wire:click="delete"
+                        >{{ __('ui.workspaces.settings.danger.delete') }}</flux:button>
                     </x-slot:actions>
                 </x-modal>
             @endcan

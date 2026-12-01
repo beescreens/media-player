@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Slide;
+use App\Models\Slideshow;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -12,7 +14,8 @@ use RuntimeException;
  * Fake data for local development, run by `composer setup`. These users cannot
  * sign in (they have no real edu-ID or GitHub account): sign in with your own
  * account, then manage them from the users page. Each user has a personal
- * workspace (created by the factory); a few shared workspaces are added.
+ * workspace (created by the factory); a few shared workspaces are added, each
+ * with a slideshow of one-colour images (one per visibility).
  */
 class DevelopmentSeeder extends Seeder
 {
@@ -43,6 +46,7 @@ class DevelopmentSeeder extends Seeder
         User::factory()->create(['name' => null, 'email' => null]);
 
         $this->seedWorkspaces();
+        $this->seedSlideshows();
     }
 
     /**
@@ -68,5 +72,25 @@ class DevelopmentSeeder extends Seeder
         foreach ($users->slice(-4, 2) as $user) {
             $invitingWorkspace->joinRequests()->create(['user_id' => $user->id]);
         }
+    }
+
+    /**
+     * Seed a slideshow in each shared workspace, one of each visibility.
+     */
+    private function seedSlideshows(): void
+    {
+        $visibilities = ['private', 'link', 'public'];
+
+        Workspace::whereNull('personal_user_id')->orderBy('name')->get()->each(function (Workspace $workspace, int $index) use ($visibilities): void {
+            $slideshow = Slideshow::factory()
+                ->for($workspace)
+                ->create(['name' => 'Welcome screens', 'visibility' => $visibilities[$index % 3]]);
+
+            Slide::factory()
+                ->for($slideshow)
+                ->count(4)
+                ->sequence(fn ($sequence): array => ['position' => $sequence->index])
+                ->create();
+        });
     }
 }
