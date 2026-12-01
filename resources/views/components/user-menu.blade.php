@@ -1,0 +1,29 @@
+@auth
+    <flux:dropdown align="end">
+        <flux:profile :avatar:name="auth()->user()->displayName()" :aria-label="__('ui.common.auth.account_menu')" />
+
+        <flux:menu>
+            <div class="flex flex-col items-start gap-1 px-2 py-1.5">
+                <flux:heading>{{ auth()->user()->displayName() }}</flux:heading>
+
+                @if (auth()->user()->role)
+                    <flux:badge size="sm">{{ __('ui.common.roles.'.auth()->user()->role->value) }}</flux:badge>
+                @endif
+            </div>
+
+            <flux:menu.separator />
+
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+
+                <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full">
+                    {{ __('ui.common.auth.sign_out') }}
+                </flux:menu.item>
+            </form>
+        </flux:menu>
+    </flux:dropdown>
+@else
+    <flux:button variant="primary" size="sm" icon="arrow-right-end-on-rectangle" :href="route('login')">
+        {{ __('ui.common.auth.sign_in') }}
+    </flux:button>
+@endauth

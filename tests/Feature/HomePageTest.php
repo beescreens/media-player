@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\Role;
+use App\Models\User;
 use Livewire\Livewire;
 
 test('the home page is rendered in the requested language', function (string $locale, string $title, string $description, string $introduction, string $themeSwitcher) {
@@ -9,7 +11,7 @@ test('the home page is rendered in the requested language', function (string $lo
         ->assertOk()
         ->assertSee("<html lang=\"{$locale}\">", false)
         ->assertSee("<title>{$title}</title>", false)
-        ->assertSee("<meta name=\"description\" content=\"{$description}\">", false)
+        ->assertSee("<meta name=\"description\" content=\"{$description}\"", false)
         ->assertSee($introduction)
         ->assertSee("aria-label=\"{$themeSwitcher}\"", false)
         ->assertSeeLivewire('pages::home')
@@ -27,3 +29,36 @@ test('the message is shown and then hidden when toggled', function () {
         ->call('toggleMessage')
         ->assertDontSee('Livewire is up and running.');
 });
+
+test('guests are offered to sign in with Switch edu-ID', function () {
+    $this->get(route('home'), ['Accept-Language' => 'en'])
+        ->assertOk()
+        ->assertSee('Sign in with Switch edu-ID')
+        ->assertSee(route('login'), false)
+        ->assertDontSee('Sign out');
+});
+
+test('signed-in users see their initials, and their name and role in the menu', function (string $locale, ?Role $role, ?string $roleLabel) {
+    $user = User::factory()->state(['role' => $role])->create(['name' => 'Ada Lovelace']);
+
+    $response = $this->actingAs($user)
+        ->get(route('home'), ['Accept-Language' => $locale])
+        ->assertOk()
+        ->assertSeeInOrder(['>AL<', 'Ada Lovelace', __('ui.common.auth.sign_out', locale: $locale)], false)
+        ->assertSee(route('logout'), false)
+        ->assertDontSee(__('ui.common.auth.sign_in', locale: $locale));
+
+    foreach (Role::cases() as $otherRole) {
+        if ($otherRole !== $role) {
+            $response->assertDontSee(__("ui.common.roles.{$otherRole->value}", locale: $locale));
+        }
+    }
+
+    if ($roleLabel !== null) {
+        $response->assertSeeInOrder(['Ada Lovelace', $roleLabel]);
+    }
+})->with([
+    'English, no role' => ['en', null, null],
+    'English, manager' => ['en', Role::Manager, 'Manager'],
+    'French, administrator' => ['fr', Role::Administrator, 'Administrateur'],
+]);

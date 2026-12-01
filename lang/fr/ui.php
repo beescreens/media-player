@@ -2,6 +2,17 @@
 
 return [
     'common' => [
+        'auth' => [
+            'sign_in' => 'Se connecter avec Switch edu-ID',
+            'sign_out' => 'Se déconnecter',
+            'account_menu' => 'Menu du compte',
+            'cancelled' => 'La connexion a été annulée.',
+            'failed' => 'La connexion avec Switch edu-ID a échoué. Veuillez réessayer.',
+        ],
+        'roles' => [
+            'manager' => 'Gestionnaire',
+            'administrator' => 'Administrateur',
+        ],
         'locale_switcher' => 'Changer de langue',
         'locales' => [
             'en' => 'Anglais',

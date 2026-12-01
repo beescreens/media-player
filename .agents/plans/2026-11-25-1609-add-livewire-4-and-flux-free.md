@@ -12,6 +12,10 @@
 
 ## Discussion
 
+**Claude:**
+
+> I'll look at the current project state first.
+
 **Question:** Which Flux edition do you want to install?
 
 - Free (Recommended): livewire/flux only. No license needed; Pro can be added
@@ -106,3 +110,50 @@ No commit is made unless requested. Existing uncommitted changes are left alone.
   `browser-logs` for errors
 - User check in a browser: the button responds, and light and dark appearance
   both render
+
+## Outcome
+
+<!-- outcome -->
+
+> Livewire 4.4 and Flux 2.22 (free edition) are installed, and the home page now
+> runs on them. I haven't opened it in a browser, so the button click and the
+> light and dark appearance still need a quick look from you. Run
+> `composer run dev`, then open http://localhost:8000.
+>
+> ## What changed
+>
+> - **Styles:** [app.css](resources/css/app.css) imports Flux's styles and adds
+>   the dark mode variant. Your Instrument Sans font stays.
+> - **Layout:** [app.blade.php](resources/views/layouts/app.blade.php) has a
+>   Flux header and main area.
+> - **Home page:** [⚡home.blade.php](resources/views/pages/⚡home.blade.php) is
+>   a Livewire page with a button that shows or hides a message. It is served at
+>   `/` by [web.php](routes/web.php) under the route name `home`. I deleted the
+>   old welcome page.
+> - **Tests:** I added [HomePageTest.php](tests/Feature/HomePageTest.php).
+>   [TestCase.php](tests/TestCase.php) now disables Vite so tests pass without a
+>   build.
+> - **Boost:** It added Livewire and Flux skills and updated the guidelines in
+>   [AGENTS.md](AGENTS.md), plus the `infer-conventions` skill.
+>
+> ## What I checked
+>
+> - All 4 tests pass, and they also pass with no built assets.
+> - `npm run build` succeeds.
+> - On a local server, the home page and its Livewire, Flux, CSS and JS files
+>   all returned 200.
+> - The browser log check told me nothing, because no log file exists yet.
+>
+> ## Good to know
+>
+> - **CSS size:** the built stylesheet is 405 kB (40 kB gzipped). Flux has
+>   Tailwind scan all its component templates, so this includes components you
+>   don't use yet.
+> - **Route list:** `php artisan route:list --except-vendor` hides Livewire
+>   pages, because Livewire's own controller handles them. Use `--name=home` or
+>   the plain command instead.
+> - **Build warning:** Vite mentions an optional `fontaine` package for font
+>   fallbacks. I didn't add it.
+>
+> Nothing is committed. The new [docs/plans/](docs/plans/) folder comes from
+> your plan archiving hook.

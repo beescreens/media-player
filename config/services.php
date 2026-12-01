@@ -14,6 +14,13 @@ return [
     |
     */
 
+    'eduid' => [
+        'client_id' => env('EDUID_CLIENT_ID'),
+        'client_secret' => env('EDUID_CLIENT_SECRET'),
+        'redirect' => env('EDUID_REDIRECT_URI', '/auth/eduid/callback'),
+        'use_test_idp' => env('EDUID_USE_TEST_IDP', false),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
