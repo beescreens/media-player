@@ -258,7 +258,7 @@ test('each slide can keep the default duration, have its own, or play a video wh
     $video = Slide::factory()->video()->for($slideshow)->create();
 
     Livewire::test('pages::slideshows.settings.order', ['slideshow' => $slideshow])
-        ->assertSee(['Default (8s)', 'Default (whole video)'])
+        ->assertSeeHtmlInOrder(['value="8"', 'disabled', 'placeholder="—"', 'disabled'])
         ->set("durations.{$image->id}.mode", 'custom')
         ->assertSet("durations.{$image->id}.seconds", 8)
         ->set("durations.{$image->id}.seconds", 25)

@@ -78,16 +78,16 @@
             <flux:checkbox wire:model.live="form.videoPlaysWhole" :label="__('ui.slideshows.general.video_whole')" />
         </div>
 
-        <flux:radio.group wire:model="form.transition" :label="__('ui.slideshows.transition.label')">
-            @foreach (SlideshowTransition::cases() as $transition)
-                <flux:radio :value="$transition->value" :label="$transition->label()" />
-            @endforeach
-        </flux:radio.group>
-
         <flux:checkbox
             wire:model="form.shuffle"
             :label="__('ui.slideshows.general.shuffle')"
             :description="__('ui.slideshows.general.shuffle_description')"
         />
+
+        <flux:radio.group wire:model="form.transition" :label="__('ui.slideshows.transition.label')">
+            @foreach (SlideshowTransition::cases() as $transition)
+                <flux:radio :value="$transition->value" :label="$transition->label()" />
+            @endforeach
+        </flux:radio.group>
     </section>
 </div>

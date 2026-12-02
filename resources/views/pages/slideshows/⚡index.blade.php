@@ -89,7 +89,7 @@ new class extends Component
 };
 ?>
 
-<div class="flex flex-col gap-10">
+<div class="flex flex-col gap-8">
     <div class="flex flex-col gap-1">
         <flux:heading size="xl" level="1">{{ __('ui.slideshows.title') }}</flux:heading>
         <flux:text>{{ __('ui.slideshows.index.description') }}</flux:text>

@@ -222,34 +222,40 @@ new class extends Component
                             class="min-w-0 flex-1 truncate"
                         >{{ $slide->original_name }}</flux:text>
 
+                        @php($mode = $durations[$slide->id]['mode'] ?? null)
+                        @php($shownSeconds = $mode === SlideDurationMode::Default->value ? $defaultDuration : null)
+
                         {{--
                             The duration controls keep their widths: when the row is too narrow, they move below the
                             slide's name together, and only wrap onto two lines when even that is too narrow. Flux's
                             select and input group always fill their parent, so the widths are on wrappers around them.
+                            The duration is always shown, like on the general settings: editable for a custom
+                            duration, greyed out otherwise with the default duration, or "—" for a whole video.
                         --}}
                         <div class="flex max-w-full shrink-0 flex-wrap items-center gap-2">
-                            <div class="w-56">
+                            <div class="w-40">
                                 <flux:select
                                     size="sm"
                                     wire:model.live="durations.{{ $slide->id }}.mode"
-                                    :aria-label="__('ui.slideshows.order.duration', ['name' => $slide->original_name])"
+                                    :aria-label="__('ui.slideshows.order.duration_mode', ['name' => $slide->original_name])"
                                 >
                                     <flux:select.option :value="SlideDurationMode::Default->value">
-                                        {{ $defaultDuration === null ? __('ui.slideshows.order.default_full') : __('ui.slideshows.order.default', ['duration' => Slideshow::formatDuration($defaultDuration)]) }}
+                                        {{ __('ui.slideshows.order.default') }}
                                     </flux:select.option>
                                     @if ($slide->type === SlideType::Video)
                                         <flux:select.option :value="SlideDurationMode::Full->value">
-                                            {{ __('ui.slideshows.order.full') }}</flux:select.option>
+                                            {{ __('ui.slideshows.order.full') }}
+                                        </flux:select.option>
                                     @endif
                                     <flux:select.option :value="SlideDurationMode::Custom->value">
-                                        {{ __('ui.slideshows.order.custom') }}</flux:select.option>
+                                        {{ __('ui.slideshows.order.custom') }}
+                                    </flux:select.option>
                                 </flux:select>
                             </div>
 
-                            @if (($durations[$slide->id]['mode'] ?? null) === SlideDurationMode::Custom->value)
-                                {{-- "seconds" inside the input, as on the general settings. --}}
-                                <div class="w-48">
-                                    <flux:input.group>
+                            <div class="w-48">
+                                <flux:input.group>
+                                    @if ($mode === SlideDurationMode::Custom->value)
                                         <flux:input
                                             type="number"
                                             size="sm"
@@ -258,11 +264,21 @@ new class extends Component
                                             min="1"
                                             :max="config('slideshows.max_duration')"
                                         />
-                                        <flux:input.group.suffix size="sm">
-                                            {{ __('ui.slideshows.general.seconds') }}</flux:input.group.suffix>
-                                    </flux:input.group>
-                                </div>
-                            @endif
+                                    @else
+                                        <flux:input
+                                            type="text"
+                                            size="sm"
+                                            :value="$shownSeconds"
+                                            placeholder="—"
+                                            :aria-label="__('ui.slideshows.order.duration', ['name' => $slide->original_name])"
+                                            disabled
+                                        />
+                                    @endif
+                                    <flux:input.group.suffix size="sm">
+                                        {{ __('ui.slideshows.general.seconds') }}
+                                    </flux:input.group.suffix>
+                                </flux:input.group>
+                            </div>
                         </div>
 
                         @error("durations.{$slide->id}.*")
