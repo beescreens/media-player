@@ -6,7 +6,7 @@ use App\Enums\WorkspaceRole;
 use Database\Factories\WorkspaceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -32,7 +32,18 @@ class Workspace extends Model
     public const string PERSONAL_ROUTE_KEY = 'personal';
 
     /** @use HasFactory<WorkspaceFactory> */
-    use HasFactory, HasUuids;
+    use HasFactory, HasVersion4Uuids;
+
+    /**
+     * Delete the slideshows one by one so their files are removed too: the
+     * database alone would delete their rows and leave the files behind.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (Workspace $workspace): void {
+            $workspace->slideshows()->get()->each->delete();
+        });
+    }
 
     /**
      * Store the name without leading, trailing or repeated whitespace.
@@ -97,6 +108,14 @@ class Workspace extends Model
     public function personalUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'personal_user_id');
+    }
+
+    /**
+     * @return HasMany<Slideshow, $this>
+     */
+    public function slideshows(): HasMany
+    {
+        return $this->hasMany(Slideshow::class);
     }
 
     /**

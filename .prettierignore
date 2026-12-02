@@ -7,6 +7,10 @@
 .agents/skills/infer-conventions
 .agents/skills/laravel-best-practices
 .agents/skills/livewire-development
+.agents/skills/socialite-development
 .agents/skills/tailwindcss-development
 .agents/skills/testing-best-practices
 boost.json
+
+# Generated files, uploads and temporary uploads
+storage

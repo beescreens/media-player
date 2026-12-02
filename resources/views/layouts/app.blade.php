@@ -22,7 +22,27 @@
     <flux:header container class="border-b border-zinc-200 dark:border-zinc-700">
         <flux:brand :href="route('home')" :name="config('app.name')" wire:navigate />
 
-        <x-workspace-switcher />
+        <flux:navbar class="ms-2">
+            @auth
+                <flux:navbar.item
+                    icon="squares-2x2"
+                    :href="route('workspaces.index')"
+                    :current="request()->routeIs('workspaces.*')"
+                    wire:navigate
+                >
+                    {{ __('ui.workspaces.index.title') }}
+                </flux:navbar.item>
+            @endauth
+
+            <flux:navbar.item
+                icon="play-circle"
+                :href="route('slideshows.index')"
+                :current="request()->routeIs('slideshows.*')"
+                wire:navigate
+            >
+                {{ __('ui.slideshows.title') }}
+            </flux:navbar.item>
+        </flux:navbar>
 
         <flux:spacer />
 

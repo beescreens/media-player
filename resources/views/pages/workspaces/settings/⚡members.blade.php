@@ -155,14 +155,17 @@ new class extends Component
 
 <x-workspace-settings :workspace="$workspace" section="members">
     @if (auth()->user()->can('update', $workspace) && $this->joinRequests->isNotEmpty())
-        <section class="flex flex-col gap-4">
+        <section class="flex flex-col gap-6">
             <div class="flex items-center gap-2">
                 <flux:heading size="lg" level="2">{{ __('ui.workspaces.settings.requests.heading') }}</flux:heading>
                 <flux:badge size="sm" color="blue">{{ $this->joinRequests->count() }}</flux:badge>
             </div>
 
             @foreach ($this->joinRequests as $joinRequest)
-                <div wire:key="join-request-{{ $joinRequest->id }}" class="flex flex-wrap items-center justify-between gap-2">
+                <div
+                    wire:key="join-request-{{ $joinRequest->id }}"
+                    class="flex flex-wrap items-center justify-between gap-2"
+                >
                     <div class="flex flex-col">
                         <flux:text variant="strong">{{ $joinRequest->user->displayName() }}</flux:text>
                         @if ($joinRequest->user->name && $joinRequest->user->email)
@@ -171,7 +174,12 @@ new class extends Component
                     </div>
 
                     <div class="flex gap-2">
-                        <flux:button size="sm" variant="primary" icon="check" wire:click="approve({{ $joinRequest->id }})">
+                        <flux:button
+                            size="sm"
+                            variant="primary"
+                            icon="check"
+                            wire:click="approve({{ $joinRequest->id }})"
+                        >
                             {{ __('ui.workspaces.settings.requests.approve') }}
                         </flux:button>
                         <flux:button size="sm" icon="x-mark" wire:click="reject({{ $joinRequest->id }})">
@@ -184,7 +192,7 @@ new class extends Component
     @endif
 
     @can('update', $workspace)
-        <section class="flex flex-col gap-4">
+        <section class="flex flex-col gap-6">
             <div class="flex flex-col gap-1">
                 <flux:heading size="lg" level="2">{{ __('ui.workspaces.settings.invitation.heading') }}</flux:heading>
                 <flux:text>{{ __('ui.workspaces.settings.invitation.description') }}</flux:text>
@@ -230,7 +238,7 @@ new class extends Component
         </section>
     @endcan
 
-    <section class="flex flex-col gap-4">
+    <section class="flex flex-col gap-6">
         <flux:heading size="lg" level="2">{{ __('ui.workspaces.settings.members.heading') }}</flux:heading>
 
         @error('members')
@@ -266,7 +274,10 @@ new class extends Component
                                     class="max-w-40"
                                 >
                                     @foreach (WorkspaceRole::cases() as $role)
-                                        <flux:select.option :value="$role->value" :selected="$member->membership->role === $role">
+                                        <flux:select.option
+                                            :value="$role->value"
+                                            :selected="$member->membership->role === $role"
+                                        >
                                             {{ __('ui.workspaces.roles.'.$role->value) }}
                                         </flux:select.option>
                                     @endforeach

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\WorkspaceRole;
+use App\Models\Slideshow;
 use App\Models\User;
 use App\Models\Workspace;
 use Livewire\Livewire;
@@ -118,4 +119,13 @@ test('the breadcrumbs of a workspace start from the administration for administr
     Livewire::test('pages::workspaces.show', ['workspace' => $workspace])
         ->assertSeeHtml('href="'.route('workspaces.index').'"')
         ->assertDontSee('Administration');
+});
+
+test('the workspaces list counts the slideshows of each workspace', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Campus Screens']);
+    Slideshow::factory()->for($workspace)->count(3)->create();
+    $this->actingAs(User::factory()->admin()->create());
+
+    Livewire::test('pages::admin.workspaces')
+        ->assertSeeInOrder(['Members', 'Slideshows', 'Created', 'Campus Screens', '0', '3']);
 });
