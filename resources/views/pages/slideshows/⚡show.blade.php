@@ -69,6 +69,9 @@ new class extends Component
 
             <div class="flex flex-wrap items-center gap-2">
                 <flux:badge size="sm">{{ $slideshow->visibility->label() }}</flux:badge>
+                @if ($slideshow->shuffle)
+                    <flux:badge size="sm" icon="arrows-right-left">{{ __('ui.slideshows.show.shuffled') }}</flux:badge>
+                @endif
                 <flux:text size="sm">
                     {{ trans_choice('ui.slideshows.slides_count', $slides->count()) }} · {{ Slideshow::formatDuration($total['seconds']) }}
                     @if ($total['full_videos'] > 0)

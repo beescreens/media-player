@@ -13,9 +13,10 @@ use Livewire\Form;
  */
 class SlideshowForm extends Form
 {
-    public const string VIDEO_FULL = 'full';
-
-    public const string VIDEO_FIXED = 'fixed';
+    /**
+     * The video duration offered when a slideshow plays videos whole, in seconds.
+     */
+    private const int SUGGESTED_VIDEO_DURATION = 30;
 
     public string $name = '';
 
@@ -25,11 +26,19 @@ class SlideshowForm extends Form
 
     public int|string|null $imageDuration = null;
 
-    public string $videoDurationMode = self::VIDEO_FULL;
+    /**
+     * Whether videos play whole by default, rather than for "videoDuration" seconds.
+     */
+    public bool $videoPlaysWhole = true;
 
+    /**
+     * Kept even when videos play whole, so unticking "Play videos in full" shows a duration to start from.
+     */
     public int|string|null $videoDuration = null;
 
     public string $transition = SlideshowTransition::Fade->value;
+
+    public bool $shuffle = false;
 
     /**
      * Start a new slideshow with the configured default durations.
@@ -37,8 +46,8 @@ class SlideshowForm extends Form
     public function useDefaults(): void
     {
         $this->imageDuration = config('slideshows.image_duration');
-        $this->videoDuration = config('slideshows.video_duration');
-        $this->videoDurationMode = $this->videoDuration === null ? self::VIDEO_FULL : self::VIDEO_FIXED;
+        $this->videoPlaysWhole = config('slideshows.video_duration') === null;
+        $this->videoDuration = config('slideshows.video_duration') ?? self::SUGGESTED_VIDEO_DURATION;
     }
 
     /**
@@ -50,15 +59,16 @@ class SlideshowForm extends Form
         $this->description = (string) $slideshow->description;
         $this->visibility = $slideshow->visibility->value;
         $this->imageDuration = $slideshow->image_duration;
-        $this->videoDurationMode = $slideshow->video_duration === null ? self::VIDEO_FULL : self::VIDEO_FIXED;
-        $this->videoDuration = $slideshow->video_duration;
+        $this->videoPlaysWhole = $slideshow->video_duration === null;
+        $this->videoDuration = $slideshow->video_duration ?? self::SUGGESTED_VIDEO_DURATION;
         $this->transition = $slideshow->transition->value;
+        $this->shuffle = $slideshow->shuffle;
     }
 
     /**
      * Validate the form and get the slideshow's attributes.
      *
-     * @return array{name: string, description: ?string, visibility: string, image_duration: int, video_duration: ?int, transition: string}
+     * @return array{name: string, description: ?string, visibility: string, image_duration: int, video_duration: ?int, transition: string, shuffle: bool}
      */
     public function toAttributes(): array
     {
@@ -69,8 +79,9 @@ class SlideshowForm extends Form
             'description' => trim($this->description) === '' ? null : trim($this->description),
             'visibility' => $this->visibility,
             'image_duration' => (int) $this->imageDuration,
-            'video_duration' => $this->videoDurationMode === self::VIDEO_FIXED ? (int) $this->videoDuration : null,
+            'video_duration' => $this->videoPlaysWhole ? null : (int) $this->videoDuration,
             'transition' => $this->transition,
+            'shuffle' => $this->shuffle,
         ];
     }
 
@@ -86,9 +97,10 @@ class SlideshowForm extends Form
             'description' => ['nullable', 'string', 'max:2000'],
             'visibility' => ['required', Rule::enum(SlideshowVisibility::class)],
             'imageDuration' => ['required', ...$duration],
-            'videoDurationMode' => ['required', Rule::in([self::VIDEO_FULL, self::VIDEO_FIXED])],
-            'videoDuration' => [Rule::requiredIf($this->videoDurationMode === self::VIDEO_FIXED), 'nullable', ...$duration],
+            'videoPlaysWhole' => ['boolean'],
+            'videoDuration' => [Rule::requiredIf(! $this->videoPlaysWhole), 'nullable', ...$duration],
             'transition' => ['required', Rule::enum(SlideshowTransition::class)],
+            'shuffle' => ['boolean'],
         ];
     }
 

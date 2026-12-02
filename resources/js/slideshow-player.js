@@ -8,15 +8,23 @@
  * A slide's duration is in seconds; null plays a video until it ends. A video
  * shorter than its duration loops until the duration is over.
  *
+ * With `shuffle`, every pass plays the slides in a new random order; the keys
+ * and buttons move through the order of the current pass.
+ *
  * Keys: → / Page Down / N next, ← / Page Up / P previous (presentation clickers
  * send Page Up / Page Down), Space / K pause, F full screen, Home / End first /
  * last, ? / H the list of shortcuts. Going to a slide by hand restarts its
  * duration; while paused, it shows the slide and stays paused.
  */
-export function slideshowPlayer({ slides, transition }) {
+export function slideshowPlayer({ slides, transition, shuffle }) {
     return {
         slides,
         transition,
+        shuffle,
+        // The order of the current pass (indexes of slides), the position in it, and the next pass's order.
+        sequence: [],
+        position: 0,
+        upcoming: [],
         current: 0,
         // The slide shown before the current one; it leaves the screen during the transition.
         lastIndex: null,
@@ -33,21 +41,53 @@ export function slideshowPlayer({ slides, transition }) {
                 return;
             }
 
-            this.$nextTick(() => this.show(0));
+            this.sequence = this.order();
+            this.upcoming = this.order(this.sequence.at(-1));
+            this.$nextTick(() => this.show(this.sequence[0]));
             this.revealControls();
+        },
+
+        /**
+         * The order of a pass: the slides as arranged, or shuffled. A shuffled
+         * pass never starts with `avoid`, the last slide of the previous pass,
+         * so no slide is shown twice in a row.
+         */
+        order(avoid = null) {
+            const indexes = this.slides.map((slide, index) => index);
+
+            if (!this.shuffle) {
+                return indexes;
+            }
+
+            for (let i = indexes.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [indexes[i], indexes[j]] = [indexes[j], indexes[i]];
+            }
+
+            if (indexes.length > 1 && indexes[0] === avoid) {
+                const j = 1 + Math.floor(Math.random() * (indexes.length - 1));
+                [indexes[0], indexes[j]] = [indexes[j], indexes[0]];
+            }
+
+            return indexes;
+        },
+
+        /**
+         * The slide coming after the current one, from the next pass at the end of this one.
+         */
+        nextIndex() {
+            return this.position < this.sequence.length - 1
+                ? this.sequence[this.position + 1]
+                : this.upcoming[0];
         },
 
         /**
          * Whether the slide's file should be loaded: the current, previous and next slides.
          */
         isLoaded(index) {
-            const count = this.slides.length;
-
-            return [
-                this.current,
-                this.lastIndex,
-                (this.current + 1) % count,
-            ].includes(index);
+            return [this.current, this.lastIndex, this.nextIndex()].includes(
+                index,
+            );
         },
 
         /**
@@ -124,22 +164,39 @@ export function slideshowPlayer({ slides, transition }) {
             }
         },
 
+        /**
+         * Go to the next slide; after the last one, start a new pass (reshuffled when shuffling).
+         */
         next() {
-            this.show((this.current + 1) % this.slides.length);
+            if (this.position < this.sequence.length - 1) {
+                this.position++;
+            } else {
+                this.sequence = this.upcoming;
+                this.upcoming = this.order(this.sequence.at(-1));
+                this.position = 0;
+            }
+
+            this.show(this.sequence[this.position]);
         },
 
+        /**
+         * Go back to the previous slide of the pass, or to its last one from the first.
+         */
         previous() {
-            this.show(
-                (this.current - 1 + this.slides.length) % this.slides.length,
-            );
+            this.position =
+                (this.position - 1 + this.sequence.length) %
+                this.sequence.length;
+            this.show(this.sequence[this.position]);
         },
 
         first() {
-            this.show(0);
+            this.position = 0;
+            this.show(this.sequence[0]);
         },
 
         last() {
-            this.show(this.slides.length - 1);
+            this.position = this.sequence.length - 1;
+            this.show(this.sequence[this.position]);
         },
 
         /**

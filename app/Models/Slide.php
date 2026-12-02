@@ -54,8 +54,16 @@ class Slide extends Model
      */
     public function formattedSize(): string
     {
+        return self::formatSize($this->size);
+    }
+
+    /**
+     * Format a number of bytes for people, e.g. "2.4 MB".
+     */
+    public static function formatSize(int $bytes): string
+    {
         $units = ['B', 'KB', 'MB', 'GB'];
-        $size = $this->size;
+        $size = $bytes;
         $unit = 0;
 
         while ($size >= 1024 && $unit < count($units) - 1) {

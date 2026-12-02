@@ -22,9 +22,10 @@ use Illuminate\Support\Str;
  * A sequence of images and videos of a workspace, each shown for a duration.
  *
  * Durations are in seconds. Videos play whole when their duration is null.
+ * With `shuffle`, the player plays the slides in a new random order on every pass.
  * The ID is a random UUIDv4: it is the secret part of the links to share the slideshow.
  */
-#[Fillable(['name', 'description', 'visibility', 'image_duration', 'video_duration', 'transition'])]
+#[Fillable(['name', 'description', 'visibility', 'image_duration', 'video_duration', 'transition', 'shuffle'])]
 class Slideshow extends Model
 {
     /** @use HasFactory<SlideshowFactory> */
@@ -33,7 +34,10 @@ class Slideshow extends Model
     protected static function booted(): void
     {
         static::deleting(function (Slideshow $slideshow): void {
-            Storage::disk(config('slideshows.disk'))->deleteDirectory($slideshow->storageDirectory());
+            $disk = Storage::disk(config('slideshows.disk'));
+
+            $disk->deleteDirectory($slideshow->storageDirectory());
+            $disk->deleteDirectory(config('slideshows.upload_directory').'/'.$slideshow->getKey());
         });
     }
 
@@ -138,6 +142,7 @@ class Slideshow extends Model
             'transition' => SlideshowTransition::class,
             'image_duration' => 'integer',
             'video_duration' => 'integer',
+            'shuffle' => 'boolean',
         ];
     }
 }

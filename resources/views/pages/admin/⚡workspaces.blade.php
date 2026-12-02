@@ -30,7 +30,7 @@ new class extends Component
     {
         return Workspace::query()
             ->with('personalUser')
-            ->withCount('members')
+            ->withCount(['members', 'slideshows'])
             ->when($this->search !== '', fn ($query) => $query->where(fn ($query) => $query
                 ->whereLike('name', "%{$this->search}%")
                 ->orWhereHas('members', fn ($query) => $query
@@ -75,6 +75,7 @@ new class extends Component
         <flux:table.columns>
             <flux:table.column>{{ __('ui.admin.workspaces.table.columns.name') }}</flux:table.column>
             <flux:table.column>{{ __('ui.admin.workspaces.table.columns.members') }}</flux:table.column>
+            <flux:table.column>{{ __('ui.admin.workspaces.table.columns.slideshows') }}</flux:table.column>
             <flux:table.column>{{ __('ui.admin.workspaces.table.columns.created') }}</flux:table.column>
         </flux:table.columns>
 
@@ -91,11 +92,12 @@ new class extends Component
                         </flux:link>
                     </flux:table.cell>
                     <flux:table.cell>{{ $workspace->members_count }}</flux:table.cell>
+                    <flux:table.cell>{{ $workspace->slideshows_count }}</flux:table.cell>
                     <flux:table.cell>{{ $workspace->created_at->isoFormat('LL') }}</flux:table.cell>
                 </flux:table.row>
             @empty
                 <flux:table.row>
-                    <flux:table.cell colspan="3">{{ __('ui.admin.workspaces.table.empty') }}</flux:table.cell>
+                    <flux:table.cell colspan="4">{{ __('ui.admin.workspaces.table.empty') }}</flux:table.cell>
                 </flux:table.row>
             @endforelse
         </flux:table.rows>

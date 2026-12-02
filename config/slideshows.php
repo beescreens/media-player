@@ -34,6 +34,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Chunked uploads
+    |--------------------------------------------------------------------------
+    |
+    | Files are sent in pieces of this many bytes, one request each, so uploads
+    | work whatever PHP's "upload_max_filesize" and "post_max_size" are, as long
+    | as a piece fits in "post_max_size". Pieces wait in "upload_directory" until
+    | the slideshow is saved; abandoned uploads are deleted after a day.
+    |
+    | Replace with Livewire's chunked uploads once released (see App\Http\Controllers\SlideshowUploadController).
+    |
+    */
+
+    'upload_chunk_size' => 1024 * 1024,
+
+    'upload_directory' => 'slideshow-uploads',
+
+    /*
+    |--------------------------------------------------------------------------
     | Durations
     |--------------------------------------------------------------------------
     |

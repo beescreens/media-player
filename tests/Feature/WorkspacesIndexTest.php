@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\WorkspaceRole;
+use App\Models\Slideshow;
 use App\Models\User;
 use App\Models\Workspace;
 use Livewire\Livewire;
@@ -162,4 +163,15 @@ test('the names of other people\'s workspaces do not trigger the warning', funct
     Livewire::test('pages::workspaces.index')
         ->set('name', 'Campus Screens')
         ->assertDontSee('You are already a member of a workspace named');
+});
+
+test('each workspace card shows how many slideshows the workspace has', function () {
+    $user = User::factory()->create();
+    $shared = Workspace::factory()->withMember($user)->create(['name' => 'Campus Screens']);
+    Slideshow::factory()->for($shared)->count(2)->create();
+    Slideshow::factory()->for($user->personalWorkspace)->create();
+    $this->actingAs($user);
+
+    Livewire::test('pages::workspaces.index')
+        ->assertSeeInOrder(['Personal workspace', 'Only for you', '1 slideshow', 'Campus Screens', '1 member', '2 slideshows']);
 });

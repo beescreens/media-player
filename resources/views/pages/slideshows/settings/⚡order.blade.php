@@ -7,11 +7,9 @@ use App\Models\Slideshow;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Url;
 use Livewire\Component;
 
 new class extends Component
@@ -19,124 +17,181 @@ new class extends Component
     public Slideshow $slideshow;
 
     /**
-     * Whether the page is a step of the creation wizard rather than a settings page.
+     * The IDs of the slides in their new order, saved with "Save".
+     *
+     * @var array<int, int>
      */
-    #[Url]
-    public bool $wizard = false;
+    public array $order = [];
 
     /**
-     * The duration of each slide, keyed by its ID, saved as soon as it changes.
+     * The duration of each slide, keyed by its ID, saved with "Save".
      *
      * @var array<int, array{mode: string, seconds: int|string|null}>
      */
     public array $durations = [];
 
+    public bool $hasUnsavedChanges = false;
+
     public function mount(): void
     {
         $this->authorize('update', $this->slideshow);
 
-        foreach ($this->slides as $slide) {
-            $this->durations[$slide->id] = ['mode' => $slide->duration_mode->value, 'seconds' => $slide->duration];
-        }
+        $this->resetToSaved();
     }
 
     /**
+     * Get the slides in their new order, with their new durations (not saved yet).
+     *
      * @return Collection<int, Slide>
      */
     #[Computed]
     public function slides(): Collection
     {
-        return $this->slideshow->slides()->get();
+        $slides = $this->slideshow->slides()->get()->keyBy('id');
+
+        return new Collection(collect($this->order)
+            ->filter(fn (int $id): bool => $slides->has($id))
+            ->map(function (int $id) use ($slides): Slide {
+                $slide = $slides[$id];
+                $duration = $this->durations[$id] ?? null;
+
+                if ($duration !== null && SlideDurationMode::tryFrom($duration['mode']) !== null) {
+                    $slide->duration_mode = SlideDurationMode::from($duration['mode']);
+                    $slide->duration = is_numeric($duration['seconds']) ? (int) $duration['seconds'] : null;
+                }
+
+                return $slide;
+            })
+            ->values()
+            ->all());
     }
 
     /**
-     * Move a slide to its new zero-based position, then number every slide again.
+     * Move a slide to its new zero-based position.
      */
     public function sort(int $slideId, int $position): void
     {
-        $this->authorize('update', $this->slideshow);
+        abort_unless(in_array($slideId, $this->order, true), 404);
 
-        $ids = $this->slides->modelKeys();
-
-        abort_unless(in_array($slideId, $ids, true), 404);
-
-        $ids = array_values(array_diff($ids, [$slideId]));
+        $ids = array_values(array_diff($this->order, [$slideId]));
         array_splice($ids, max(0, min($position, count($ids))), 0, [$slideId]);
 
-        DB::transaction(function () use ($ids): void {
-            foreach ($ids as $index => $id) {
-                $this->slideshow->slides()->whereKey($id)->update(['position' => $index]);
-            }
-        });
-
-        unset($this->slides);
+        $this->order = $ids;
+        $this->trackChanges();
     }
 
     /**
-     * Save a slide's duration when its mode or its number of seconds changes.
+     * Start a custom duration from the slide's current one, and check the changed duration.
      */
     public function updatedDurations(mixed $value, string $key): void
     {
-        $this->authorize('update', $this->slideshow);
-        $this->resetErrorBag();
-
-        [$slideId] = explode('.', $key);
+        [$slideId, $field] = explode('.', $key);
         $slide = $this->slideshow->slides()->findOrFail((int) $slideId);
-        $duration = $this->durations[$slide->id];
 
-        $modes = $slide->type === SlideType::Video
-            ? SlideDurationMode::cases()
-            : [SlideDurationMode::Default, SlideDurationMode::Custom];
-
-        if ($duration['mode'] === SlideDurationMode::Custom->value && blank($duration['seconds'])) {
-            $duration['seconds'] = $this->slideshow->durationFor($slide) ?? config('slideshows.image_duration');
-            $this->durations[$slide->id]['seconds'] = $duration['seconds'];
+        if ($field === 'mode' && $value === SlideDurationMode::Custom->value && blank($this->durations[$slide->id]['seconds'])) {
+            $this->durations[$slide->id]['seconds'] = $this->slideshow->durationFor($slide) ?? config('slideshows.image_duration');
         }
 
-        Validator::make($duration, [
-            'mode' => ['required', Rule::in(array_map(fn (SlideDurationMode $mode): string => $mode->value, $modes))],
-            'seconds' => [Rule::requiredIf($duration['mode'] === SlideDurationMode::Custom->value), 'nullable', 'integer', 'min:1', 'max:'.config('slideshows.max_duration')],
-        ], attributes: ['seconds' => __('ui.slideshows.order.duration', ['name' => $slide->original_name])])->validate();
-
-        $mode = SlideDurationMode::from($duration['mode']);
-
-        $slide->update([
-            'duration_mode' => $mode,
-            'duration' => $mode === SlideDurationMode::Custom ? (int) $duration['seconds'] : null,
-        ]);
-
-        unset($this->slides);
+        $this->trackChanges();
+        $this->resetErrorBag(["durations.{$slide->id}.mode", "durations.{$slide->id}.seconds"]);
+        $this->validate($this->rulesFor($slide));
     }
 
     /**
-     * End the wizard on the slideshow's page.
+     * Save the order and the durations.
      */
-    public function finish(): void
+    public function save(): void
     {
         $this->authorize('update', $this->slideshow);
 
-        Flux::toast(text: __('ui.slideshows.wizard.finished', ['name' => $this->slideshow->name]), variant: 'success');
+        $slides = $this->slideshow->slides()->get();
 
-        $this->redirectRoute('slideshows.show', $this->slideshow, navigate: true);
+        $this->validate($slides->flatMap(fn (Slide $slide): array => $this->rulesFor($slide))->all());
+
+        DB::transaction(function () use ($slides): void {
+            foreach ($slides as $slide) {
+                $mode = SlideDurationMode::from($this->durations[$slide->id]['mode']);
+
+                $slide->update([
+                    'position' => array_search($slide->id, $this->order, true),
+                    'duration_mode' => $mode,
+                    'duration' => $mode === SlideDurationMode::Custom ? (int) $this->durations[$slide->id]['seconds'] : null,
+                ]);
+            }
+        });
+
+        $this->resetToSaved();
+
+        Flux::toast(text: __('ui.slideshows.settings.saved'), variant: 'success');
     }
 
     public function render(): View
     {
         return $this->view()->title(__('ui.slideshows.settings.heading', ['name' => $this->slideshow->name]));
     }
+
+    /**
+     * Get the rules of a slide's duration: only videos can play whole.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    private function rulesFor(Slide $slide): array
+    {
+        $modes = $slide->type === SlideType::Video
+            ? SlideDurationMode::cases()
+            : [SlideDurationMode::Default, SlideDurationMode::Custom];
+
+        return [
+            "durations.{$slide->id}.mode" => ['required', Rule::enum(SlideDurationMode::class)->only($modes)],
+            "durations.{$slide->id}.seconds" => [
+                Rule::requiredIf(($this->durations[$slide->id]['mode'] ?? null) === SlideDurationMode::Custom->value),
+                'nullable',
+                'integer',
+                'min:1',
+                'max:'.config('slideshows.max_duration'),
+            ],
+        ];
+    }
+
+    private function resetToSaved(): void
+    {
+        $slides = $this->slideshow->slides()->get();
+
+        $this->order = $slides->modelKeys();
+        $this->durations = $slides
+            ->mapWithKeys(fn (Slide $slide): array => [$slide->id => ['mode' => $slide->duration_mode->value, 'seconds' => $slide->duration]])
+            ->all();
+        $this->hasUnsavedChanges = false;
+
+        unset($this->slides);
+    }
+
+    /**
+     * Compare the order and the durations with the saved ones.
+     */
+    private function trackChanges(): void
+    {
+        $slides = $this->slideshow->slides()->get();
+
+        $this->hasUnsavedChanges = $this->order !== $slides->modelKeys()
+            || $slides->contains(fn (Slide $slide): bool => $this->durations[$slide->id]['mode'] !== $slide->duration_mode->value
+                || ($this->durations[$slide->id]['mode'] === SlideDurationMode::Custom->value && (int) $this->durations[$slide->id]['seconds'] !== $slide->duration));
+
+        unset($this->slides);
+    }
 };
 ?>
 
-<x-dynamic-component
-    :component="$wizard ? 'slideshow-wizard' : 'slideshow-settings'"
-    :slideshow="$slideshow"
-    section="order"
->
-    <section class="flex flex-col gap-6">
+<x-slideshow-settings :slideshow="$slideshow" section="order">
+    <section x-data="unsavedChanges(@js(__('ui.slideshows.settings.unsaved')))" class="flex flex-col gap-6">
         <div class="flex flex-col gap-1">
             <flux:heading size="lg" level="2">{{ __('ui.slideshows.order.heading') }}</flux:heading>
             <flux:text>{{ __('ui.slideshows.order.description') }}</flux:text>
         </div>
+
+        @if ($slideshow->shuffle)
+            <flux:callout icon="arrows-right-left" :heading="__('ui.slideshows.order.shuffled')" />
+        @endif
 
         @if ($this->slides->isEmpty())
             <flux:text>{{ __('ui.slideshows.order.empty') }}</flux:text>
@@ -167,44 +222,58 @@ new class extends Component
                             class="min-w-0 flex-1 truncate"
                         >{{ $slide->original_name }}</flux:text>
 
-                        <div class="flex items-center gap-2">
-                            <flux:select
-                                size="sm"
-                                wire:model.live="durations.{{ $slide->id }}.mode"
-                                :aria-label="__('ui.slideshows.order.duration', ['name' => $slide->original_name])"
-                                class="max-w-56"
-                            >
-                                <flux:select.option :value="SlideDurationMode::Default->value">
-                                    {{ $defaultDuration === null ? __('ui.slideshows.order.default_full') : __('ui.slideshows.order.default', ['duration' => Slideshow::formatDuration($defaultDuration)]) }}
-                                </flux:select.option>
-                                @if ($slide->type === SlideType::Video)
-                                    <flux:select.option :value="SlideDurationMode::Full->value">
-                                        {{ __('ui.slideshows.order.full') }}</flux:select.option>
-                                @endif
-                                <flux:select.option :value="SlideDurationMode::Custom->value">
-                                    {{ __('ui.slideshows.order.custom') }}</flux:select.option>
-                            </flux:select>
+                        {{--
+                            The duration controls keep their widths: when the row is too narrow, they move below the
+                            slide's name together, and only wrap onto two lines when even that is too narrow. Flux's
+                            select and input group always fill their parent, so the widths are on wrappers around them.
+                        --}}
+                        <div class="flex max-w-full shrink-0 flex-wrap items-center gap-2">
+                            <div class="w-56">
+                                <flux:select
+                                    size="sm"
+                                    wire:model.live="durations.{{ $slide->id }}.mode"
+                                    :aria-label="__('ui.slideshows.order.duration', ['name' => $slide->original_name])"
+                                >
+                                    <flux:select.option :value="SlideDurationMode::Default->value">
+                                        {{ $defaultDuration === null ? __('ui.slideshows.order.default_full') : __('ui.slideshows.order.default', ['duration' => Slideshow::formatDuration($defaultDuration)]) }}
+                                    </flux:select.option>
+                                    @if ($slide->type === SlideType::Video)
+                                        <flux:select.option :value="SlideDurationMode::Full->value">
+                                            {{ __('ui.slideshows.order.full') }}</flux:select.option>
+                                    @endif
+                                    <flux:select.option :value="SlideDurationMode::Custom->value">
+                                        {{ __('ui.slideshows.order.custom') }}</flux:select.option>
+                                </flux:select>
+                            </div>
 
                             @if (($durations[$slide->id]['mode'] ?? null) === SlideDurationMode::Custom->value)
-                                <flux:input
-                                    type="number"
-                                    size="sm"
-                                    wire:model.live.blur="durations.{{ $slide->id }}.seconds"
-                                    :aria-label="__('ui.slideshows.order.duration', ['name' => $slide->original_name])"
-                                    min="1"
-                                    :max="config('slideshows.max_duration')"
-                                    class="max-w-24"
-                                />
-                                <flux:text size="sm">{{ __('ui.slideshows.general.seconds') }}</flux:text>
+                                {{-- "seconds" inside the input, as on the general settings. --}}
+                                <div class="w-48">
+                                    <flux:input.group>
+                                        <flux:input
+                                            type="number"
+                                            size="sm"
+                                            wire:model.live.blur="durations.{{ $slide->id }}.seconds"
+                                            :aria-label="__('ui.slideshows.order.duration', ['name' => $slide->original_name])"
+                                            min="1"
+                                            :max="config('slideshows.max_duration')"
+                                        />
+                                        <flux:input.group.suffix size="sm">
+                                            {{ __('ui.slideshows.general.seconds') }}</flux:input.group.suffix>
+                                    </flux:input.group>
+                                </div>
                             @endif
                         </div>
+
+                        @error("durations.{$slide->id}.*")
+                            <flux:text
+                                size="sm"
+                                class="w-full text-red-600 dark:text-red-400"
+                            >{{ $message }}</flux:text>
+                        @enderror
                     </li>
                 @endforeach
             </ol>
-
-            @error('seconds')
-                <flux:callout variant="danger" icon="exclamation-triangle" :heading="$message" />
-            @enderror
 
             @php($total = $slideshow->setRelation('slides', $this->slides)->totalDuration())
 
@@ -216,19 +285,8 @@ new class extends Component
             </flux:text>
         @endif
 
-        @if ($wizard)
-            <div class="flex flex-wrap gap-2">
-                <flux:button
-                    icon="arrow-left"
-                    :href="route('slideshows.settings.media', [$slideshow, 'wizard' => 1])"
-                    wire:navigate
-                >
-                    {{ __('ui.slideshows.wizard.back') }}
-                </flux:button>
-                <flux:button variant="primary" icon="check" wire:click="finish">
-                    {{ __('ui.slideshows.wizard.finish') }}
-                </flux:button>
-            </div>
-        @endif
+        <div class="flex gap-2">
+            <flux:button variant="primary" wire:click="save">{{ __('ui.slideshows.settings.save') }}</flux:button>
+        </div>
     </section>
-</x-dynamic-component>
+</x-slideshow-settings>

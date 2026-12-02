@@ -3,21 +3,20 @@
 use App\Livewire\Forms\SlideshowForm;
 use App\Models\Slideshow;
 use Flux\Flux;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Livewire\Attributes\Url;
 use Livewire\Component;
 
 new class extends Component
 {
     public Slideshow $slideshow;
 
-    /**
-     * Whether the page is a step of the creation wizard rather than a settings page.
-     */
-    #[Url]
-    public bool $wizard = false;
-
     public SlideshowForm $form;
+
+    /**
+     * Whether the last save failed, so leaving the page warns that the changes are not saved.
+     */
+    public bool $hasUnsavedChanges = false;
 
     public function mount(): void
     {
@@ -30,19 +29,18 @@ new class extends Component
     {
         $this->authorize('update', $this->slideshow);
 
-        $this->slideshow->update($this->form->toAttributes());
+        try {
+            $attributes = $this->form->toAttributes();
+        } catch (ValidationException $exception) {
+            $this->hasUnsavedChanges = true;
 
-        Flux::toast(text: __('ui.slideshows.general.saved'), variant: 'success');
-    }
+            throw $exception;
+        }
 
-    /**
-     * Save the general information, then go on to the media (in the wizard).
-     */
-    public function next(): void
-    {
-        $this->save();
+        $this->slideshow->update($attributes);
+        $this->hasUnsavedChanges = false;
 
-        $this->redirectRoute('slideshows.settings.media', [$this->slideshow, 'wizard' => 1], navigate: true);
+        Flux::toast(text: __('ui.slideshows.settings.saved'), variant: 'success');
     }
 
     public function render(): View
@@ -52,24 +50,6 @@ new class extends Component
 };
 ?>
 
-<x-dynamic-component
-    :component="$wizard ? 'slideshow-wizard' : 'slideshow-settings'"
-    :slideshow="$slideshow"
-    section="general"
->
-    <form wire:submit="{{ $wizard ? 'next' : 'save' }}" class="flex flex-col gap-8">
-        <flux:heading size="lg" level="2">{{ __('ui.slideshows.general.heading') }}</flux:heading>
-
-        <x-slideshow-general-fields />
-
-        <div class="flex gap-2">
-            @if ($wizard)
-                <flux:button type="submit" variant="primary" icon:trailing="arrow-right">
-                    {{ __('ui.slideshows.wizard.next') }}
-                </flux:button>
-            @else
-                <flux:button type="submit" variant="primary">{{ __('ui.slideshows.general.save') }}</flux:button>
-            @endif
-        </div>
-    </form>
-</x-dynamic-component>
+<x-slideshow-settings :slideshow="$slideshow" section="general">
+    <x-slideshow-general-form submit="save" />
+</x-slideshow-settings>

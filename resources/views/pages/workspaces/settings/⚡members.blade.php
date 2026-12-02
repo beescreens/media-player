@@ -155,7 +155,7 @@ new class extends Component
 
 <x-workspace-settings :workspace="$workspace" section="members">
     @if (auth()->user()->can('update', $workspace) && $this->joinRequests->isNotEmpty())
-        <section class="flex flex-col gap-4">
+        <section class="flex flex-col gap-6">
             <div class="flex items-center gap-2">
                 <flux:heading size="lg" level="2">{{ __('ui.workspaces.settings.requests.heading') }}</flux:heading>
                 <flux:badge size="sm" color="blue">{{ $this->joinRequests->count() }}</flux:badge>
@@ -192,7 +192,7 @@ new class extends Component
     @endif
 
     @can('update', $workspace)
-        <section class="flex flex-col gap-4">
+        <section class="flex flex-col gap-6">
             <div class="flex flex-col gap-1">
                 <flux:heading size="lg" level="2">{{ __('ui.workspaces.settings.invitation.heading') }}</flux:heading>
                 <flux:text>{{ __('ui.workspaces.settings.invitation.description') }}</flux:text>
@@ -238,7 +238,7 @@ new class extends Component
         </section>
     @endcan
 
-    <section class="flex flex-col gap-4">
+    <section class="flex flex-col gap-6">
         <flux:heading size="lg" level="2">{{ __('ui.workspaces.settings.members.heading') }}</flux:heading>
 
         @error('members')

@@ -4,6 +4,7 @@ use App\Http\Controllers\EduIdController;
 use App\Http\Controllers\GitHubController;
 use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\SlideMediaController;
+use App\Http\Controllers\SlideshowUploadController;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Route;
@@ -50,6 +51,18 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/workspaces/{workspace}/slideshows/create', 'pages::slideshows.create')
         ->can('view', 'workspace')
         ->name('slideshows.create');
+
+    // Replace with Livewire's chunked uploads once released (see App\Support\SlideshowUploads).
+    Route::prefix('/slideshows/{slideshow}/uploads/{upload}')
+        ->whereUuid('upload')
+        ->can('update', 'slideshow')
+        ->group(function () {
+            Route::post('/', [SlideshowUploadController::class, 'store'])
+                ->middleware('throttle:600,1')
+                ->name('slideshows.uploads.store');
+            Route::get('/', [SlideshowUploadController::class, 'show'])->name('slideshows.uploads.show');
+            Route::delete('/', [SlideshowUploadController::class, 'destroy'])->name('slideshows.uploads.destroy');
+        });
 
     Route::prefix('/slideshows/{slideshow}/settings')
         ->can('update', 'slideshow')

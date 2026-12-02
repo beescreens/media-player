@@ -29,7 +29,16 @@ class SlideshowFactory extends Factory
             'image_duration' => 10,
             'video_duration' => null,
             'transition' => SlideshowTransition::Fade,
+            'shuffle' => false,
         ];
+    }
+
+    /**
+     * Indicate that the slides play in a random order.
+     */
+    public function shuffled(): static
+    {
+        return $this->state(fn (): array => ['shuffle' => true]);
     }
 
     /**

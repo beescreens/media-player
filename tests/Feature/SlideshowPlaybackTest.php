@@ -127,3 +127,12 @@ test('the player lists its keyboard shortcuts', function (string $locale, array 
     'English' => ['en', ['Keyboard shortcuts', 'Page Down', 'Next slide', 'Page Up', 'Previous slide', 'Space', 'Pause or play', 'Full screen', 'Home', 'First slide', 'End', 'Last slide']],
     'French' => ['fr', ['Raccourcis clavier', 'Page suiv.', 'Diapositive suivante', 'Espace', 'Pause ou lecture', 'Début', 'Première diapositive']],
 ]);
+
+test('the player knows whether to shuffle the slides', function (bool $shuffle) {
+    $slideshow = Slideshow::factory()->link()->for($this->workspace)->create(['shuffle' => $shuffle]);
+    Slide::factory()->for($slideshow)->create();
+
+    $this->get(route('slideshows.play', $slideshow))
+        ->assertOk()
+        ->assertSee('\\u0022shuffle\\u0022:'.($shuffle ? 'true' : 'false'), escape: false);
+})->with([true, false]);

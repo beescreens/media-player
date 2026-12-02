@@ -24,7 +24,7 @@ new class extends Component
 ?>
 
 <div
-    x-data="slideshowPlayer(@js(['slides' => $slideshow->playerSlides(), 'transition' => $slideshow->transition->value]))"
+    x-data="slideshowPlayer(@js(['slides' => $slideshow->playerSlides(), 'transition' => $slideshow->transition->value, 'shuffle' => $slideshow->shuffle]))"
     x-on:mousemove="revealControls()"
     x-on:keydown.window="onKey($event)"
     class="relative h-full w-full overflow-hidden bg-black"
