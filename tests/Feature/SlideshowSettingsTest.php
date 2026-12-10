@@ -272,6 +272,28 @@ test('each slide can keep the default duration, have its own, or play a video wh
         ->and($video->fresh()->duration_mode)->toBe(SlideDurationMode::Full);
 });
 
+test('saving the order keeps the slides added since the page was opened, at the end with their durations', function () {
+    $slideshow = Slideshow::factory()->for($this->workspace)->create();
+    [$first, $second] = Slide::factory()->for($slideshow)->count(2)->create();
+
+    $component = Livewire::test('pages::slideshows.settings.order', ['slideshow' => $slideshow])
+        ->call('sort', $second->id, 0)
+        ->set("durations.{$first->id}.mode", 'custom')
+        ->set("durations.{$first->id}.seconds", 25);
+
+    $added = Slide::factory()->for($slideshow)->lasting(40)->create(['original_name' => 'added-elsewhere.png']);
+
+    $component->call('save')
+        ->assertHasNoErrors()
+        ->assertSet('hasUnsavedChanges', false)
+        ->assertSee('added-elsewhere.png');
+
+    expect($slideshow->slides()->pluck('id')->all())->toBe([$second->id, $first->id, $added->id])
+        ->and($first->fresh()->duration)->toBe(25)
+        ->and($added->fresh()->duration_mode)->toBe(SlideDurationMode::Custom)
+        ->and($added->fresh()->duration)->toBe(40);
+});
+
 test('an image cannot play whole and durations stay within limits', function () {
     $slideshow = Slideshow::factory()->for($this->workspace)->create();
     $image = Slide::factory()->for($slideshow)->create();

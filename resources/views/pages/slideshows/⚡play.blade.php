@@ -36,28 +36,31 @@ new class extends Component
         </div>
     </template>
 
-    <template x-for="(slide, index) in slides" :key="slide.id">
-        <div
-            class="absolute inset-0 flex items-center justify-center"
-            :class="classesFor(index)"
-            :data-slide-index="index"
-            :aria-hidden="index !== current"
-        >
-            <template x-if="slide.type === 'image' && isLoaded(index)">
-                <img :src="slide.url" alt="" class="h-full w-full object-contain" />
-            </template>
+    {{-- Isolated, so the slides' stacking order never puts them above the controls. --}}
+    <div class="absolute inset-0 isolate">
+        <template x-for="(slide, index) in slides" :key="slide.id">
+            <div
+                class="absolute inset-0 flex items-center justify-center bg-black"
+                :class="classesFor(index)"
+                :data-slide-index="index"
+                :aria-hidden="index !== current"
+            >
+                <template x-if="slide.type === 'image' && isLoaded(index)">
+                    <img :src="slide.url" alt="" class="h-full w-full object-contain" />
+                </template>
 
-            <template x-if="slide.type === 'video'">
-                <video
-                    :src="isLoaded(index) ? slide.url : null"
-                    muted
-                    playsinline
-                    preload="auto"
-                    class="h-full w-full object-contain"
-                ></video>
-            </template>
-        </div>
-    </template>
+                <template x-if="slide.type === 'video'">
+                    <video
+                        :src="isLoaded(index) ? slide.url : null"
+                        muted
+                        playsinline
+                        preload="auto"
+                        class="h-full w-full object-contain"
+                    ></video>
+                </template>
+            </div>
+        </template>
+    </div>
 
     <div
         x-show="controlsVisible || helpVisible"

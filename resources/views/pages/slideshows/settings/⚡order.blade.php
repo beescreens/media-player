@@ -106,6 +106,7 @@ new class extends Component
 
         $slides = $this->slideshow->slides()->get();
 
+        $this->includeAddedSlides($slides);
         $this->validate($slides->flatMap(fn (Slide $slide): array => $this->rulesFor($slide))->all());
 
         DB::transaction(function () use ($slides): void {
@@ -153,13 +154,34 @@ new class extends Component
         ];
     }
 
+    /**
+     * Put the slides added since the page was opened (e.g. in another tab) at the end, with their saved durations.
+     *
+     * @param  Collection<int, Slide>  $slides
+     */
+    private function includeAddedSlides(Collection $slides): void
+    {
+        foreach ($slides->whereNotIn('id', $this->order) as $slide) {
+            $this->order[] = $slide->id;
+            $this->durations[$slide->id] = $this->savedDuration($slide);
+        }
+    }
+
+    /**
+     * @return array{mode: string, seconds: ?int}
+     */
+    private function savedDuration(Slide $slide): array
+    {
+        return ['mode' => $slide->duration_mode->value, 'seconds' => $slide->duration];
+    }
+
     private function resetToSaved(): void
     {
         $slides = $this->slideshow->slides()->get();
 
         $this->order = $slides->modelKeys();
         $this->durations = $slides
-            ->mapWithKeys(fn (Slide $slide): array => [$slide->id => ['mode' => $slide->duration_mode->value, 'seconds' => $slide->duration]])
+            ->mapWithKeys(fn (Slide $slide): array => [$slide->id => $this->savedDuration($slide)])
             ->all();
         $this->hasUnsavedChanges = false;
 

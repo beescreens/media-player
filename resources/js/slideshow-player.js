@@ -1,9 +1,17 @@
 /**
+ * How long a slide stays on screen once the next one is shown, in milliseconds:
+ * a little more than the transitions (duration-700).
+ */
+const LEAVING_TIME = 800;
+
+/**
  * Plays a slideshow full screen, in a loop.
  *
  * Every slide is an absolutely positioned layer; only the current one is
  * visible. The current, previous and next slides have their file loaded, so the
  * next slide is ready before its turn and transitions never show a black frame.
+ * When fading, the previous slide stays opaque underneath while the current one
+ * fades in over it, so the picture never dims.
  *
  * A slide's duration is in seconds; null plays a video until it ends. A video
  * shorter than its duration loops until the duration is over.
@@ -28,6 +36,9 @@ export function slideshowPlayer({ slides, transition, shuffle }) {
         current: 0,
         // The slide shown before the current one; it leaves the screen during the transition.
         lastIndex: null,
+        // The same slide, only until the transition is over.
+        leavingIndex: null,
+        leavingTimer: null,
         paused: false,
         helpVisible: false,
         controlsVisible: true,
@@ -43,7 +54,9 @@ export function slideshowPlayer({ slides, transition, shuffle }) {
 
             this.sequence = this.order();
             this.upcoming = this.order(this.sequence.at(-1));
-            this.$nextTick(() => this.show(this.sequence[0]));
+            // Set before the slides are rendered, so a shuffled slideshow doesn't start by showing the first slide.
+            this.current = this.sequence[0];
+            this.$nextTick(() => this.show(this.current));
             this.revealControls();
         },
 
@@ -111,9 +124,13 @@ export function slideshowPlayer({ slides, transition, shuffle }) {
             }
 
             if (this.transition === "fade") {
-                return isCurrent
-                    ? "opacity-100 transition-opacity duration-700"
-                    : "opacity-0 transition-opacity duration-700";
+                if (isCurrent) {
+                    return "z-10 opacity-100 transition-opacity duration-700";
+                }
+
+                return index === this.leavingIndex
+                    ? "opacity-100"
+                    : "opacity-0";
             }
 
             return isCurrent ? "opacity-100" : "opacity-0";
@@ -130,6 +147,12 @@ export function slideshowPlayer({ slides, transition, shuffle }) {
 
             if (index !== this.current) {
                 this.lastIndex = this.current;
+                this.leavingIndex = this.current;
+                clearTimeout(this.leavingTimer);
+                this.leavingTimer = setTimeout(
+                    () => (this.leavingIndex = null),
+                    LEAVING_TIME,
+                );
             }
 
             this.current = index;
@@ -150,7 +173,7 @@ export function slideshowPlayer({ slides, transition, shuffle }) {
                 this.lastIndex !== null && this.lastIndex !== index
                     ? this.videoAt(this.lastIndex)
                     : null;
-            setTimeout(() => previousVideo?.pause(), 800);
+            setTimeout(() => previousVideo?.pause(), LEAVING_TIME);
 
             if (slide.duration !== null) {
                 this.startTimer(slide.duration * 1000);
