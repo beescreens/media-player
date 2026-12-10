@@ -6,15 +6,9 @@
 
     <flux:menu>
         <flux:menu.radio.group x-model="$flux.appearance">
-            <flux:menu.radio
-                value="light"
-                icon="sun"
-            >
+            <flux:menu.radio value="light" icon="sun">
                 {{ __('ui.common.theme_switcher.options.light') }}</flux:menu.radio>
-            <flux:menu.radio
-                value="dark"
-                icon="moon"
-            >
+            <flux:menu.radio value="dark" icon="moon">
                 {{ __('ui.common.theme_switcher.options.dark') }}</flux:menu.radio>
             <flux:menu.radio value="system" icon="computer-desktop">
                 {{ __('ui.common.theme_switcher.options.system') }}</flux:menu.radio>

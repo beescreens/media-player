@@ -67,7 +67,10 @@ new class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <flux:heading size="xl" level="1">{{ __('ui.workspaces.join.title', ['name' => $workspace->displayName()]) }}</flux:heading>
+    <flux:heading
+        size="xl"
+        level="1"
+    >{{ __('ui.workspaces.join.title', ['name' => $workspace->displayName()]) }}</flux:heading>
 
     @if ($workspace->hasMember(auth()->user()))
         <flux:text>{{ __('ui.workspaces.join.already_member') }}</flux:text>

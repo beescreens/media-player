@@ -5,12 +5,10 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Str;
 
-test('workspaces are identified by time-ordered UUIDs', function () {
-    $first = Workspace::factory()->create();
-    $second = Workspace::factory()->create();
+test('workspaces are identified by random UUIDv4s, so their IDs can be shared as links', function () {
+    $workspace = Workspace::factory()->create();
 
-    expect(Str::isUuid($first->id))->toBeTrue()
-        ->and(Workspace::orderBy('id')->pluck('id')->take(-2)->all())->toBe([$first->id, $second->id]);
+    expect(Str::isUuid($workspace->id, 4))->toBeTrue();
 });
 
 test('every user gets exactly one personal workspace, of which they are the only owner', function () {

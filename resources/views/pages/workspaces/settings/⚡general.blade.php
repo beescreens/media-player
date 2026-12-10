@@ -79,35 +79,40 @@ new class extends Component
 
 <x-workspace-settings :workspace="$workspace" section="general">
     @can('update', $workspace)
-        <form wire:submit="rename" class="flex max-w-lg flex-col gap-4">
+        <section class="flex max-w-lg flex-col gap-6">
             <div class="flex flex-col gap-1">
                 <flux:heading size="lg" level="2">{{ __('ui.workspaces.settings.general.details') }}</flux:heading>
                 <flux:text>{{ __('ui.workspaces.settings.general.details_description') }}</flux:text>
             </div>
 
-            <flux:input
-                wire:model.live.debounce.300ms="name"
-                :label="__('ui.workspaces.settings.general.name')"
-                required
-                maxlength="255"
-            />
-
-            @if ($this->hasDuplicateName)
-                <flux:callout
-                    variant="warning"
-                    icon="exclamation-triangle"
-                    :heading="__('ui.workspaces.duplicate_name', ['name' => Str::squish($name)])"
+            <form wire:submit="rename" class="flex flex-col gap-6">
+                <flux:input
+                    wire:model.live.debounce.300ms="name"
+                    :label="__('ui.workspaces.settings.general.name')"
+                    required
+                    maxlength="255"
                 />
-            @endif
 
-            <div>
-                <flux:button type="submit" variant="primary">{{ __('ui.workspaces.settings.general.save') }}</flux:button>
-            </div>
-        </form>
+                @if ($this->hasDuplicateName)
+                    <flux:callout
+                        variant="warning"
+                        icon="exclamation-triangle"
+                        :heading="__('ui.workspaces.duplicate_name', ['name' => Str::squish($name)])"
+                    />
+                @endif
+
+                <div>
+                    <flux:button
+                        type="submit"
+                        variant="primary"
+                    >{{ __('ui.workspaces.settings.general.save') }}</flux:button>
+                </div>
+            </form>
+        </section>
     @endcan
 
     @if ($workspace->hasMember(auth()->user()) || auth()->user()->can('delete', $workspace))
-        <section class="flex flex-col gap-4">
+        <section class="flex flex-col gap-6">
             <flux:heading size="lg" level="2">{{ __('ui.workspaces.settings.danger.heading') }}</flux:heading>
 
             <div class="divide-y divide-red-200 rounded-xl border border-red-200 dark:divide-red-900/60 dark:border-red-900/60">
@@ -129,7 +134,10 @@ new class extends Component
                                 <flux:button icon="arrow-right-start-on-rectangle">{{ __('ui.workspaces.settings.danger.leave') }}</flux:button>
                             </flux:modal.trigger>
                         @else
-                            <flux:button icon="arrow-right-start-on-rectangle" disabled>{{ __('ui.workspaces.settings.danger.leave') }}</flux:button>
+                            <flux:button
+                                icon="arrow-right-start-on-rectangle"
+                                disabled
+                            >{{ __('ui.workspaces.settings.danger.leave') }}</flux:button>
                         @endcan
                     </div>
                 @endif
@@ -142,7 +150,10 @@ new class extends Component
                         </div>
 
                         <flux:modal.trigger name="delete-workspace">
-                            <flux:button variant="danger" icon="trash">{{ __('ui.workspaces.settings.danger.delete') }}</flux:button>
+                            <flux:button
+                                variant="danger"
+                                icon="trash"
+                            >{{ __('ui.workspaces.settings.danger.delete') }}</flux:button>
                         </flux:modal.trigger>
                     </div>
                 @endcan
@@ -155,7 +166,10 @@ new class extends Component
                     :description="__('ui.workspaces.settings.danger.leave_confirm.text')"
                 >
                     <x-slot:actions>
-                        <flux:button variant="danger" wire:click="leave">{{ __('ui.workspaces.settings.danger.leave') }}</flux:button>
+                        <flux:button
+                            variant="danger"
+                            wire:click="leave"
+                        >{{ __('ui.workspaces.settings.danger.leave') }}</flux:button>
                     </x-slot:actions>
                 </x-modal>
             @endcan
@@ -167,7 +181,10 @@ new class extends Component
                     :description="__('ui.workspaces.settings.danger.delete_confirm.text')"
                 >
                     <x-slot:actions>
-                        <flux:button variant="danger" wire:click="delete">{{ __('ui.workspaces.settings.danger.delete') }}</flux:button>
+                        <flux:button
+                            variant="danger"
+                            wire:click="delete"
+                        >{{ __('ui.workspaces.settings.danger.delete') }}</flux:button>
                     </x-slot:actions>
                 </x-modal>
             @endcan

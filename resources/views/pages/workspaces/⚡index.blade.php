@@ -39,7 +39,7 @@ new class extends Component
                     Str::contains(__('ui.workspaces.personal'), $search, ignoreCase: true),
                     fn ($query) => $query->orWhereNotNull('personal_user_id'),
                 )))
-            ->withCount('members')
+            ->withCount(['members', 'slideshows'])
             ->orderByRaw('personal_user_id is null')
             ->orderBy('name')
             ->get();
@@ -127,12 +127,13 @@ new class extends Component
                 </flux:heading>
 
                 <div class="flex items-center gap-2">
-                    @if ($workspace->isPersonal())
-                        <flux:text size="sm">{{ __('ui.workspaces.personal_hint') }}</flux:text>
-                    @else
+                    @unless ($workspace->isPersonal())
                         <flux:badge size="sm">{{ __('ui.workspaces.roles.'.$workspace->membership->role->value) }}</flux:badge>
-                        <flux:text size="sm">{{ trans_choice('ui.workspaces.members_count', $workspace->members_count) }}</flux:text>
-                    @endif
+                    @endunless
+
+                    <flux:text size="sm">
+                        {{ $workspace->isPersonal() ? __('ui.workspaces.personal_hint') : trans_choice('ui.workspaces.members_count', $workspace->members_count) }} · {{ trans_choice('ui.workspaces.slideshows_count', $workspace->slideshows_count) }}
+                    </flux:text>
                 </div>
             </flux:card>
         @endforeach
