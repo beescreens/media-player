@@ -52,14 +52,13 @@ test('the settings page is titled after the workspace and has breadcrumbs back t
     $this->actingAs($owner)->get(route('workspaces.settings', $workspace), ['Accept-Language' => $locale])
         ->assertOk()
         ->assertSee('<title>'.e($title), escape: false)
-        ->assertSee('href="'.route('workspaces.index').'"', escape: false)
         ->assertSee('href="'.route('workspaces.show', $workspace).'"', escape: false)
         ->assertSeeInOrder([
-            __('ui.workspaces.index.title', locale: $locale),
+            'data-flux-breadcrumbs',
             'Campus Screens',
             __('ui.workspaces.settings.title', locale: $locale),
-            $title,
-        ]);
+            e($title),
+        ], escape: false);
 })->with([
     'English' => ['en', 'Settings of Campus Screens'],
     'French' => ['fr', "Paramètres de l'espace Campus Screens"],
@@ -220,7 +219,7 @@ test('a personal workspace has no settings page and no settings button', functio
     $this->get(route('workspaces.settings', $user->personalWorkspace))->assertForbidden();
     $this->get(route('workspaces.settings.members', $user->personalWorkspace))->assertForbidden();
 
-    $this->get(route('workspaces.show', $user->personalWorkspace), ['Accept-Language' => 'en'])
+    $this->get(route('slideshows.index'), ['Accept-Language' => 'en'])
         ->assertOk()
         ->assertSee('Only for you')
         ->assertDontSee(['Settings', '1 member']);
@@ -234,19 +233,23 @@ test('a personal workspace cannot be renamed, shared, left or deleted', function
     }
 });
 
-test('the workspace page has breadcrumbs back to the workspaces', function () {
+test('the slideshows page names the current workspace, without breadcrumbs', function () {
     [$workspace, $owner] = workspaceWithOwner();
+    $owner->switchToWorkspace($workspace);
 
-    $this->actingAs($owner)->get(route('workspaces.show', $workspace), ['Accept-Language' => 'en'])
-        ->assertOk()
-        ->assertSee('href="'.route('workspaces.index').'"', escape: false)
-        ->assertSeeInOrder(['Workspaces', 'Campus Screens', 'Campus Screens']);
+    $this->actingAs($owner);
+
+    Livewire::test('pages::slideshows.index')
+        ->assertSeeInOrder(['Slideshows', 'Campus Screens', '1 member'])
+        ->assertDontSeeHtml('data-flux-breadcrumbs');
 });
 
 test('the settings button is shown on shared workspaces', function () {
     [$workspace, $owner] = workspaceWithOwner();
 
-    $this->actingAs($owner)->get(route('workspaces.show', $workspace), ['Accept-Language' => 'en'])
+    $owner->switchToWorkspace($workspace);
+
+    $this->actingAs($owner)->get(route('slideshows.index'), ['Accept-Language' => 'en'])
         ->assertOk()
         ->assertSee(['Settings', '1 member']);
 });
@@ -290,18 +293,20 @@ test('pending join requests are counted on the settings button and in the settin
     $workspace->joinRequests()->create(['user_id' => User::factory()->create()->id]);
     $workspace->joinRequests()->create(['user_id' => User::factory()->create()->id]);
 
+    $owner->switchToWorkspace($workspace);
     $this->actingAs($owner);
 
-    Livewire::test('pages::workspaces.show', ['workspace' => $workspace])
+    Livewire::test('pages::slideshows.index')
         ->assertSeeHtml('href="'.route('workspaces.settings.members', $workspace).'"')
         ->assertSeeHtml('aria-label="Settings, 2 pending join requests"');
 
     Livewire::test('pages::workspaces.settings.general', ['workspace' => $workspace])
         ->assertSeeHtmlInOrder(['href="'.route('workspaces.settings.members', $workspace).'"', 'Members', '2']);
 
+    $member->switchToWorkspace($workspace);
     $this->actingAs($member);
 
-    Livewire::test('pages::workspaces.show', ['workspace' => $workspace])
+    Livewire::test('pages::slideshows.index')
         ->assertSeeHtml('href="'.route('workspaces.settings', $workspace).'"')
         ->assertDontSeeHtml('pending join request');
 });

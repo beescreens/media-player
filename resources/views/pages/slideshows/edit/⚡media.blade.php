@@ -150,12 +150,12 @@ new class extends Component
         $this->trackChanges();
         unset($this->slides);
 
-        Flux::toast(text: __('ui.slideshows.settings.saved'), variant: 'success');
+        Flux::toast(text: __('ui.slideshows.edit.saved'), variant: 'success');
     }
 
     public function render(): View
     {
-        return $this->view()->title(__('ui.slideshows.settings.heading', ['name' => $this->slideshow->name]));
+        return $this->view()->title(__('ui.slideshows.edit.heading', ['name' => $this->slideshow->name]));
     }
 
     private function trackChanges(): void
@@ -165,8 +165,8 @@ new class extends Component
 };
 ?>
 
-<x-slideshow-settings :slideshow="$slideshow" section="media">
-    <section x-data="unsavedChanges(@js(__('ui.slideshows.settings.unsaved')))" class="flex flex-col gap-6">
+<x-slideshow-edit :slideshow="$slideshow" section="media">
+    <section x-data="unsavedChanges(@js(__('ui.slideshows.edit.unsaved')))" class="flex flex-col gap-6">
         <div class="flex flex-col gap-1">
             <flux:heading size="lg" level="2">{{ __('ui.slideshows.media.heading') }}</flux:heading>
             <flux:text>
@@ -350,7 +350,7 @@ new class extends Component
         @endif
 
         <div class="flex gap-2">
-            <flux:button variant="primary" wire:click="save">{{ __('ui.slideshows.settings.save') }}</flux:button>
+            <flux:button variant="primary" wire:click="save">{{ __('ui.slideshows.edit.save') }}</flux:button>
         </div>
     </section>
-</x-slideshow-settings>
+</x-slideshow-edit>

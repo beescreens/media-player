@@ -22,31 +22,22 @@
     <flux:header container class="border-b border-zinc-200 dark:border-zinc-700">
         <flux:brand :href="route('home')" :name="config('app.name')" wire:navigate />
 
-        <flux:navbar class="ms-2">
-            @auth
-                <flux:navbar.item
-                    icon="squares-2x2"
-                    :href="route('workspaces.index')"
-                    :current="request()->routeIs('workspaces.*')"
-                    wire:navigate
-                >
-                    {{ __('ui.workspaces.index.title') }}
-                </flux:navbar.item>
-            @endauth
-
+        <flux:navbar class="sm:ms-2">
             <flux:navbar.item
+                class="max-sm:px-2"
                 icon="play-circle"
                 :href="route('slideshows.index')"
-                :current="request()->routeIs('slideshows.*')"
+                :current="request()->routeIs('slideshows.*', 'workspaces.show')"
                 wire:navigate
             >
-                {{ __('ui.slideshows.title') }}
+                {{-- Only the icon is shown on phones; the label stays available to screen readers. --}}
+                <span class="max-sm:sr-only">{{ __('ui.slideshows.title') }}</span>
             </flux:navbar.item>
         </flux:navbar>
 
         <flux:spacer />
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center sm:gap-2">
             <x-theme-switcher />
 
             <livewire:locale-switcher />

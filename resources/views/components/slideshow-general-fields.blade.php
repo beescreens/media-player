@@ -1,3 +1,5 @@
+@props(['workspace'])
+
 @php
     use App\Enums\SlideshowTransition;
     use App\Enums\SlideshowVisibility;
@@ -5,7 +7,8 @@
 
 {{--
     The fields of App\Livewire\Forms\SlideshowForm, bound to the component's "form" property, grouped by the
-    question they answer: what the slideshow is, who can play it, and how it plays.
+    question they answer: what the slideshow is, who can play it, and how it plays. A visibility that the
+    slideshow's workspace does not allow stays visible but disabled, with the reason.
 --}}
 <div class="flex max-w-lg flex-col gap-10">
     <section class="flex flex-col gap-6">
@@ -29,10 +32,13 @@
                 <flux:radio
                     :value="$visibility->value"
                     :label="$visibility->label()"
-                    :description="$visibility->description()"
+                    :description="$visibility->isAvailableIn($workspace) ? $visibility->description() : __('ui.slideshows.visibility.shared_only')"
+                    :disabled="! $visibility->isAvailableIn($workspace)"
                 />
             @endforeach
         </flux:radio.group>
+
+        <flux:error name="form.visibility" />
     </section>
 
     <section class="flex flex-col gap-6">

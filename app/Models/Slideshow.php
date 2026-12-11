@@ -9,6 +9,8 @@ use App\Enums\SlideType;
 use Carbon\CarbonInterval;
 use Database\Factories\SlideshowFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -67,6 +69,32 @@ class Slideshow extends Model
     public function slides(): HasMany
     {
         return $this->hasMany(Slide::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * Keep the slideshows shown to the visitors of their workspace: the public ones with something to play.
+     *
+     * @param  Builder<Slideshow>  $query
+     */
+    #[Scope]
+    protected function listedPublicly(Builder $query): void
+    {
+        $query->where('visibility', SlideshowVisibility::Public)->whereHas('slides');
+    }
+
+    /**
+     * Keep the slideshows whose name or description contains the search; all of them when it is blank.
+     *
+     * @param  Builder<Slideshow>  $query
+     */
+    #[Scope]
+    protected function matchingSearch(Builder $query, string $search): void
+    {
+        $search = trim($search);
+
+        $query->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
+            ->whereLike('name', "%{$search}%")
+            ->orWhereLike('description', "%{$search}%")));
     }
 
     /**

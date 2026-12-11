@@ -30,7 +30,7 @@ new class extends Component
         $this->authorize('update', $this->slideshow);
 
         try {
-            $attributes = $this->form->toAttributes();
+            $attributes = $this->form->toAttributes($this->slideshow->workspace);
         } catch (ValidationException $exception) {
             $this->hasUnsavedChanges = true;
 
@@ -40,16 +40,16 @@ new class extends Component
         $this->slideshow->update($attributes);
         $this->hasUnsavedChanges = false;
 
-        Flux::toast(text: __('ui.slideshows.settings.saved'), variant: 'success');
+        Flux::toast(text: __('ui.slideshows.edit.saved'), variant: 'success');
     }
 
     public function render(): View
     {
-        return $this->view()->title(__('ui.slideshows.settings.heading', ['name' => $this->slideshow->name]));
+        return $this->view()->title(__('ui.slideshows.edit.heading', ['name' => $this->slideshow->name]));
     }
 };
 ?>
 
-<x-slideshow-settings :slideshow="$slideshow" section="general">
-    <x-slideshow-general-form submit="save" />
-</x-slideshow-settings>
+<x-slideshow-edit :slideshow="$slideshow" section="general">
+    <x-slideshow-general-form :workspace="$slideshow->workspace" submit="save" />
+</x-slideshow-edit>

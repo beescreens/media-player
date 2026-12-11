@@ -60,11 +60,11 @@ test('signed-in users see their initials, their name and whether they are an adm
     'French, administrator' => ['fr', true],
 ]);
 
-test('only administrators see the link to the users page', function (bool $isAdmin) {
+test('only administrators see the administration section of the menu', function (bool $isAdmin) {
     $this->actingAs(User::factory()->state(['is_admin' => $isAdmin])->create())
-        ->get(route('home'))
+        ->get(route('home'), ['Accept-Language' => 'en'])
         ->assertOk()
-        ->{$isAdmin ? 'assertSee' : 'assertDontSee'}(route('admin.users'), false);
+        ->{$isAdmin ? 'assertSee' : 'assertDontSee'}(['Administration', route('admin.users'), route('admin.workspaces')], false);
 })->with([
     'administrator' => [true],
     'not an administrator' => [false],

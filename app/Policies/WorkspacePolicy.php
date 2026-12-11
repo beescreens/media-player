@@ -28,6 +28,17 @@ class WorkspacePolicy
     }
 
     /**
+     * Determine whether the user, or a guest, can open the page of the workspace
+     * showing its public slideshows. Personal workspaces have none, so that
+     * the slideshows of a person are not gathered in one place.
+     */
+    public function viewPublicPage(?User $user, Workspace $workspace): bool
+    {
+        return ($user !== null && $this->view($user, $workspace))
+            || Workspace::query()->openToVisitors()->whereKey($workspace->getKey())->exists();
+    }
+
+    /**
      * Determine whether the user can open the settings of the workspace. A
      * personal workspace has nothing to set up, so it has no settings page.
      */

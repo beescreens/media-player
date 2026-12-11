@@ -38,14 +38,15 @@ test('creating a workspace makes me its owner and opens it', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
-    $component = Livewire::test('pages::workspaces.index')
+    $component = Livewire::test('create-workspace')
         ->set('name', 'BeeScreens Lab')
         ->call('create')
         ->assertHasNoErrors();
 
     $workspace = Workspace::firstWhere('name', 'BeeScreens Lab');
 
-    $component->assertRedirect(route('workspaces.show', $workspace));
+    $component->assertRedirect(route('slideshows.index'));
+    expect($user->fresh()->currentWorkspace()->is($workspace))->toBeTrue();
     expect($workspace->isPersonal())->toBeFalse()
         ->and($workspace->roleOf($user))->toBe(WorkspaceRole::Owner)
         ->and($workspace->members()->count())->toBe(1);
@@ -54,7 +55,7 @@ test('creating a workspace makes me its owner and opens it', function () {
 test('a workspace needs a name of at most 255 characters', function (string $name) {
     $this->actingAs(User::factory()->create());
 
-    Livewire::test('pages::workspaces.index')
+    Livewire::test('create-workspace')
         ->set('name', $name)
         ->call('create')
         ->assertHasErrors(['name']);
@@ -116,12 +117,16 @@ test('the search is kept in the URL', function () {
         ->assertDontSee('Campus Screens');
 });
 
-test('the creation form opens in a modal from the page header', function () {
+test('the page header opens the creation form in a modal', function () {
     $this->actingAs(User::factory()->create());
 
     Livewire::test('pages::workspaces.index')
-        ->assertSeeHtml('data-flux-modal')
-        ->assertSeeInOrder(['Create a workspace', 'Personal workspace', 'Create a workspace', 'Name', 'Cancel', 'Create']);
+        ->assertSeeHtmlInOrder(["name: 'create-workspace'", 'Create a workspace'])
+        ->assertSeeLivewire('create-workspace');
+
+    Livewire::test('create-workspace')
+        ->assertSeeHtml('data-modal="create-workspace"')
+        ->assertSeeInOrder(['Create a workspace', 'Name', 'Cancel', 'Create']);
 });
 
 test('each workspace card is covered by the link to the workspace', function () {
@@ -145,7 +150,7 @@ test('creating a workspace with the name of one of mine warns but is allowed', f
     Workspace::factory()->withMember($user)->create(['name' => 'Campus Screens']);
     $this->actingAs($user);
 
-    Livewire::test('pages::workspaces.index')
+    Livewire::test('create-workspace')
         ->set('name', 'Library')
         ->assertDontSee('You are already a member of a workspace named')
         ->set('name', '  campus   SCREENS ')
@@ -160,7 +165,7 @@ test('the names of other people\'s workspaces do not trigger the warning', funct
     Workspace::factory()->create(['name' => 'Campus Screens']);
     $this->actingAs(User::factory()->create());
 
-    Livewire::test('pages::workspaces.index')
+    Livewire::test('create-workspace')
         ->set('name', 'Campus Screens')
         ->assertDontSee('You are already a member of a workspace named');
 });

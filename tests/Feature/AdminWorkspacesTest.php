@@ -111,13 +111,12 @@ test('the breadcrumbs of a workspace start from the administration for administr
 
     Livewire::test('pages::workspaces.settings.general', ['workspace' => $workspace])
         ->assertSeeHtml('href="'.route('admin.workspaces').'"')
-        ->assertDontSeeHtml('href="'.route('workspaces.index').'"')
         ->assertSeeInOrder(['Administration', 'Workspaces', 'Campus Screens', 'Settings', 'Settings of Campus Screens']);
 
     $workspace->members()->attach(auth()->user(), ['role' => WorkspaceRole::Member]);
 
-    Livewire::test('pages::workspaces.show', ['workspace' => $workspace])
-        ->assertSeeHtml('href="'.route('workspaces.index').'"')
+    Livewire::test('pages::workspaces.settings.general', ['workspace' => $workspace])
+        ->assertSeeInOrder(['Campus Screens', 'Settings', 'Settings of Campus Screens'])
         ->assertDontSee('Administration');
 });
 

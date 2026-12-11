@@ -123,12 +123,12 @@ new class extends Component
 
         $this->resetToSaved();
 
-        Flux::toast(text: __('ui.slideshows.settings.saved'), variant: 'success');
+        Flux::toast(text: __('ui.slideshows.edit.saved'), variant: 'success');
     }
 
     public function render(): View
     {
-        return $this->view()->title(__('ui.slideshows.settings.heading', ['name' => $this->slideshow->name]));
+        return $this->view()->title(__('ui.slideshows.edit.heading', ['name' => $this->slideshow->name]));
     }
 
     /**
@@ -204,8 +204,8 @@ new class extends Component
 };
 ?>
 
-<x-slideshow-settings :slideshow="$slideshow" section="order">
-    <section x-data="unsavedChanges(@js(__('ui.slideshows.settings.unsaved')))" class="flex flex-col gap-6">
+<x-slideshow-edit :slideshow="$slideshow" section="order">
+    <section x-data="unsavedChanges(@js(__('ui.slideshows.edit.unsaved')))" class="flex flex-col gap-6">
         <div class="flex flex-col gap-1">
             <flux:heading size="lg" level="2">{{ __('ui.slideshows.order.heading') }}</flux:heading>
             <flux:text>{{ __('ui.slideshows.order.description') }}</flux:text>
@@ -251,7 +251,7 @@ new class extends Component
                             The duration controls keep their widths: when the row is too narrow, they move below the
                             slide's name together, and only wrap onto two lines when even that is too narrow. Flux's
                             select and input group always fill their parent, so the widths are on wrappers around them.
-                            The duration is always shown, like on the general settings: editable for a custom
+                            The duration is always shown, like on the general page: editable for a custom
                             duration, greyed out otherwise with the default duration, or "—" for a whole video.
                         --}}
                         <div class="flex max-w-full shrink-0 flex-wrap items-center gap-2">
@@ -324,7 +324,7 @@ new class extends Component
         @endif
 
         <div class="flex gap-2">
-            <flux:button variant="primary" wire:click="save">{{ __('ui.slideshows.settings.save') }}</flux:button>
+            <flux:button variant="primary" wire:click="save">{{ __('ui.slideshows.edit.save') }}</flux:button>
         </div>
     </section>
-</x-slideshow-settings>
+</x-slideshow-edit>

@@ -4,7 +4,10 @@ namespace App\Models;
 
 use App\Enums\WorkspaceRole;
 use Database\Factories\WorkspaceFactory;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -119,6 +122,28 @@ class Workspace extends Model
     }
 
     /**
+     * Sort the personal workspace first, then the others by name.
+     *
+     * @param  Builder<Workspace>  $query
+     */
+    #[Scope]
+    protected function personalFirst(Builder $query): void
+    {
+        $query->orderByRaw('personal_user_id is null')->orderBy('name');
+    }
+
+    /**
+     * Keep the workspaces anyone can open: the shared ones with public slideshows to play.
+     *
+     * @param  Builder<Workspace>  $query
+     */
+    #[Scope]
+    protected function openToVisitors(Builder $query): void
+    {
+        $query->whereNull('personal_user_id')->whereHas('slideshows', fn (Builder $query) => $query->listedPublicly());
+    }
+
+    /**
      * Determine whether this is the personal workspace of a user.
      */
     public function isPersonal(): bool
@@ -197,7 +222,7 @@ class Workspace extends Model
 
     /**
      * Retrieve the workspace for a bound value, resolving the alias to the
-     * signed-in user's own personal workspace.
+     * signed-in user's own personal workspace. Guests sign in first.
      *
      * @param  mixed  $value
      * @param  string|null  $field
@@ -205,7 +230,9 @@ class Workspace extends Model
     public function resolveRouteBinding($value, $field = null): ?self
     {
         if ($value === self::PERSONAL_ROUTE_KEY) {
-            return Auth::user()?->personalWorkspace ?? throw (new ModelNotFoundException)->setModel(self::class, [$value]);
+            $user = Auth::user() ?? throw new AuthenticationException;
+
+            return $user->personalWorkspace ?? throw (new ModelNotFoundException)->setModel(self::class, [$value]);
         }
 
         return parent::resolveRouteBinding($value, $field);

@@ -11,84 +11,80 @@ beforeEach(function () {
     Storage::fake(config('slideshows.disk'));
 });
 
-test('everyone sees the public slideshows that have slides, and nothing else', function () {
-    $workspace = Workspace::factory()->create(['name' => 'Campus Screens']);
+/**
+ * Create a slideshow with a slide, of the given visibility.
+ */
+function playableSlideshow(Workspace $workspace, string $visibility, string $name = 'Welcome screens'): Slideshow
+{
+    $slideshow = Slideshow::factory()->for($workspace)->create(['name' => $name, 'visibility' => $visibility]);
+    Slide::factory()->for($slideshow)->create();
 
-    foreach (['Public one' => 'public', 'Link one' => 'link', 'Private one' => 'private'] as $name => $visibility) {
-        Slide::factory()->for(Slideshow::factory()->for($workspace)->create(['name' => $name, 'visibility' => $visibility]))->create();
-    }
+    return $slideshow;
+}
 
-    Slideshow::factory()->public()->for($workspace)->create(['name' => 'Empty public one']);
+test('guests choose among the workspaces with public slideshows, which are counted', function (string $locale, string $description, string $count) {
+    $open = Workspace::factory()->create(['name' => 'Campus Screens']);
+    playableSlideshow($open, 'public');
+    playableSlideshow($open, 'public');
+    playableSlideshow($open, 'link');
+
+    playableSlideshow(Workspace::factory()->create(['name' => 'Link Only']), 'link');
+    playableSlideshow(Workspace::factory()->create(['name' => 'All Private']), 'private');
+    Slideshow::factory()->public()->for(Workspace::factory()->create(['name' => 'Nothing To Play']))->create();
+
+    $this->get(route('slideshows.index'), ['Accept-Language' => $locale])
+        ->assertOk()
+        ->assertSee($description)
+        ->assertSeeInOrder(['href="'.route('workspaces.show', $open).'"', 'Campus Screens', $count], escape: false)
+        ->assertDontSee(['Link Only', 'All Private', 'Nothing To Play']);
+})->with([
+    'English' => ['en', 'Choose a workspace to see its public slideshows.', '2 slideshows'],
+    'French' => ['fr', 'Choisissez un espace de travail pour voir ses diaporamas publics.', '2 diaporamas'],
+]);
+
+test('personal workspaces are not listed to guests, so their owner stays private', function () {
+    playableSlideshow(User::factory()->create(['name' => 'Ada Lovelace'])->personalWorkspace, 'public', 'My holidays');
 
     $this->get(route('slideshows.index'), ['Accept-Language' => 'en'])
         ->assertOk()
-        ->assertSee(['Slideshows', 'Public one', 'Campus Screens'])
-        ->assertDontSee(['Link one', 'Private one', 'Empty public one']);
-
-    $this->actingAs(User::factory()->create())->get(route('slideshows.index'))->assertOk()->assertSee('Public one');
+        ->assertSee('No public slideshows yet.')
+        ->assertDontSee(['My holidays', 'Ada Lovelace', 'Personal workspace']);
 });
 
-test('public slideshows open their preview', function () {
-    $slideshow = Slideshow::factory()->public()->create();
-    Slide::factory()->for($slideshow)->create();
-
-    $this->get(route('slideshows.index'))->assertSee('href="'.route('slideshows.show', $slideshow).'"', escape: false);
-});
-
-test('signed in, my slideshows come first, then the public slideshows of others', function () {
-    $member = User::factory()->create(['name' => 'Ada Lovelace']);
+test('signed in, the page shows the current workspace only', function () {
+    $member = User::factory()->create();
+    playableSlideshow($member->personalWorkspace, 'private', 'My holidays');
     $workspace = Workspace::factory()->withMember($member)->create(['name' => 'Campus Screens']);
-    Slideshow::factory()->for($workspace)->create(['name' => 'My private one']);
-    Slide::factory()->for(Slideshow::factory()->public()->for($workspace)->create(['name' => 'My public one']))->create();
-    Slideshow::factory()->for($member->personalWorkspace)->create(['name' => 'My personal one']);
-    Slide::factory()->for(Slideshow::factory()->public()->create(['name' => 'Their public one']))->create();
-    Slide::factory()->for(Slideshow::factory()->link()->create(['name' => 'Their link one']))->create();
+    playableSlideshow($workspace, 'private', 'Hall screens');
+    playableSlideshow(Workspace::factory()->create(['name' => 'Library Displays']), 'public', 'Their public one');
 
-    $response = $this->actingAs($member)->get(route('slideshows.index'), ['Accept-Language' => 'en'])
+    $this->actingAs($member)->get(route('slideshows.index'))
         ->assertOk()
-        ->assertSeeInOrder(['My slideshows', 'My personal one', 'Personal workspace', 'My private one', 'Campus Screens', 'My public one', 'Public slideshows', 'Their public one'])
-        ->assertDontSee('Their link one');
-
-    expect(substr_count($response->getContent(), 'My public one'))->toBe(1);
-});
-
-test('guests only see the public slideshows', function () {
-    Slide::factory()->for(Slideshow::factory()->public()->create(['name' => 'Their public one']))->create();
-
-    $this->get(route('slideshows.index'), ['Accept-Language' => 'en'])
-        ->assertSee(['Public slideshows', 'Their public one'])
-        ->assertDontSee('My slideshows');
-});
-
-test('the workspace of a personal slideshow is not named, so its owner stays private', function () {
-    $owner = User::factory()->create(['name' => 'Ada Lovelace']);
-    $slideshow = Slideshow::factory()->public()->for($owner->personalWorkspace)->create(['name' => 'My holidays']);
-    Slide::factory()->for($slideshow)->create();
-
-    $this->get(route('slideshows.index'), ['Accept-Language' => 'en'])
         ->assertSee('My holidays')
-        ->assertDontSee(['Ada Lovelace', 'Personal workspace']);
+        ->assertDontSee(['Hall screens', 'Their public one', 'Library Displays']);
+
+    $member->switchToWorkspace($workspace);
+
+    $this->get(route('slideshows.index'))
+        ->assertOk()
+        ->assertSee('Hall screens')
+        ->assertDontSee(['My holidays', 'Their public one']);
 });
 
-test('the header links to the public slideshows', function () {
-    $this->get(route('home'))->assertSee('href="'.route('slideshows.index').'"', escape: false);
-});
-
-test('the search filters both lists by name or description, and is kept in the URL', function () {
+test('the page stops showing the slideshows of a workspace I was removed from while it was open', function () {
     $member = User::factory()->create();
     $workspace = Workspace::factory()->withMember($member)->create();
-    Slideshow::factory()->for($workspace)->create(['name' => 'Hall screens']);
-    Slideshow::factory()->for($workspace)->create(['name' => 'Library', 'description' => 'Shown in the main hall']);
-    Slideshow::factory()->for($workspace)->create(['name' => 'Cafeteria']);
-    Slide::factory()->for(Slideshow::factory()->public()->create(['name' => 'Hall of fame']))->create();
-    Slide::factory()->for(Slideshow::factory()->public()->create(['name' => 'Garden']))->create();
+    $member->switchToWorkspace($workspace);
     $this->actingAs($member);
 
-    Livewire::withQueryParams(['search' => ' hall '])
-        ->test('pages::slideshows.index')
-        ->assertSee(['Hall screens', 'Library', 'Hall of fame'])
-        ->assertDontSee(['Cafeteria', 'Garden'])
-        ->set('search', 'nothing like this')
-        ->assertSee('No slideshows match your search.')
-        ->assertSet('search', 'nothing like this');
+    $component = Livewire::test('pages::slideshows.index');
+    $workspace->members()->detach($member);
+
+    $component->set('search', 'hall')->assertForbidden();
+});
+
+test('the header links to the slideshows for everyone', function () {
+    $this->get(route('home'))->assertSee('href="'.route('slideshows.index').'"', escape: false);
+
+    $this->actingAs(User::factory()->create())->get(route('home'))->assertSee('href="'.route('slideshows.index').'"', escape: false);
 });
