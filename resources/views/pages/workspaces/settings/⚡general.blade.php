@@ -30,7 +30,7 @@ new class extends Component
     }
 
     /**
-     * Rename the workspace, then reload the page so the header switcher and the
+     * Rename the workspace, then reload the page so the account menu and the
      * page title show the new name too.
      */
     public function rename(): void

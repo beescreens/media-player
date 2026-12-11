@@ -16,7 +16,8 @@ use Illuminate\Support\Str;
 
 /**
  * The administrator flag is not fillable: it is only set by the
- * user:grant-admin and user:revoke-admin commands and the users page.
+ * user:grant-admin and user:revoke-admin commands and the users page. Neither is
+ * the current workspace, set by switchToWorkspace().
  */
 #[Fillable(['provider', 'provider_id', 'name', 'email'])]
 class User extends Authenticatable
@@ -98,6 +99,30 @@ class User extends Authenticatable
         $this->setRelation('personalWorkspace', $workspace);
 
         return $workspace;
+    }
+
+    /**
+     * Get the workspace the user is working in: the last one they opened, or
+     * their personal one when there is none or they are no longer a member of it.
+     */
+    public function currentWorkspace(): Workspace
+    {
+        $workspace = $this->current_workspace_id === null ? null : $this->workspaces()->find($this->current_workspace_id);
+
+        return $workspace ?? $this->ensurePersonalWorkspace();
+    }
+
+    /**
+     * Make the workspace the user's current one. Workspaces they are not a
+     * member of, which site administrators can open, are ignored.
+     */
+    public function switchToWorkspace(Workspace $workspace): void
+    {
+        if ($this->current_workspace_id === $workspace->getKey() || ! $workspace->hasMember($this)) {
+            return;
+        }
+
+        $this->forceFill(['current_workspace_id' => $workspace->getKey()])->save();
     }
 
     /**

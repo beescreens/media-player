@@ -20,6 +20,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('image_duration');
             $table->unsignedSmallInteger('video_duration')->nullable();
             $table->enum('transition', ['fade', 'slide', 'none'])->default('fade');
+            $table->boolean('shuffle')->default(false);
             $table->timestamps();
         });
 

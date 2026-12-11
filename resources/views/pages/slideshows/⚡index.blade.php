@@ -1,9 +1,8 @@
 <?php
 
-use App\Enums\SlideshowVisibility;
 use App\Models\Slideshow;
+use App\Models\Workspace;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -11,58 +10,56 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
+/**
+ * The slideshows of the signed-in user's current workspace. Guests have none:
+ * they choose a workspace among those with public slideshows.
+ */
 new class extends Component
 {
     use WithPagination;
 
+    /**
+     * The workspace that was current when the page was opened, even if another tab switches since; null for guests.
+     */
+    public ?Workspace $workspace = null;
+
     #[Url]
     public string $search = '';
 
-    /**
-     * Go back to the first page of public slideshows when the search changes.
-     */
-    public function updatedSearch(): void
+    public function mount(): void
     {
-        $this->resetPage();
+        $this->workspace = auth()->user()?->currentWorkspace();
     }
 
     /**
-     * Get the slideshows of the signed-in user's workspaces, by name; none for guests.
+     * Get the workspace's slideshows matching the search, by name.
      *
      * @return Collection<int, Slideshow>
      */
     #[Computed]
-    public function mySlideshows(): Collection
+    public function slideshows(): Collection
     {
-        if (auth()->guest()) {
-            return new Collection;
-        }
+        $this->authorize('view', $this->workspace);
 
-        return Slideshow::query()
-            ->whereIn('workspace_id', auth()->user()->workspaces()->select('workspaces.id'))
-            ->tap($this->matchingSearch(...))
-            ->with('workspace')
+        return $this->workspace->slideshows()
+            ->matchingSearch($this->search)
             ->withCount('slides')
             ->orderBy('name')
             ->get();
     }
 
     /**
-     * Get the other public slideshows that have something to play, newest first.
+     * Get the workspaces open to visitors, with how many slideshows they show them, by name.
      *
-     * @return LengthAwarePaginator<int, Slideshow>
+     * @return LengthAwarePaginator<int, Workspace>
      */
     #[Computed]
-    public function publicSlideshows(): LengthAwarePaginator
+    public function publicWorkspaces(): LengthAwarePaginator
     {
-        return Slideshow::query()
-            ->where('visibility', SlideshowVisibility::Public)
-            ->whereHas('slides')
-            ->whereKeyNot($this->mySlideshows->modelKeys())
-            ->tap($this->matchingSearch(...))
-            ->with('workspace')
-            ->withCount('slides')
-            ->latest()
+        return Workspace::query()
+            ->openToVisitors()
+            ->withCount(['slideshows' => fn ($query) => $query->listedPublicly()])
+            ->orderBy('name')
             ->paginate(12);
     }
 
@@ -72,78 +69,65 @@ new class extends Component
             ->title(__('ui.slideshows.title'))
             ->layoutData(['description' => __('ui.slideshows.index.description')]);
     }
-
-    /**
-     * Keep the slideshows whose name or description contains the search.
-     *
-     * @param  Builder<Slideshow>  $query
-     */
-    private function matchingSearch(Builder $query): void
-    {
-        $search = trim($this->search);
-
-        $query->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
-            ->whereLike('name', "%{$search}%")
-            ->orWhereLike('description', "%{$search}%")));
-    }
 };
 ?>
 
 <div class="flex flex-col gap-8">
-    <div class="flex flex-col gap-1">
-        <flux:heading size="xl" level="1">{{ __('ui.slideshows.title') }}</flux:heading>
-        <flux:text>{{ __('ui.slideshows.index.description') }}</flux:text>
-    </div>
+    @if ($workspace !== null)
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="flex flex-col gap-1">
+                <flux:heading size="xl" level="1">{{ __('ui.slideshows.title') }}</flux:heading>
+                <flux:text>
+                    {{ $workspace->displayName() }} · {{ $workspace->isPersonal() ? __('ui.workspaces.personal_hint') : trans_choice('ui.workspaces.members_count', $workspace->members()->count()) }}
+                </flux:text>
+            </div>
 
-    <flux:input
-        wire:model.live.debounce.300ms="search"
-        icon="magnifying-glass"
-        type="search"
-        :placeholder="__('ui.slideshows.index.search')"
-        :aria-label="__('ui.slideshows.index.search')"
-        class="max-w-sm"
-    />
+            <div class="flex flex-wrap gap-2">
+                <x-workspace-settings-button :workspace="$workspace" />
 
-    @auth
-        <section class="flex flex-col gap-4">
-            <flux:heading size="lg" level="2">{{ __('ui.slideshows.index.mine') }}</flux:heading>
+                <flux:button variant="primary" icon="plus" :href="route('slideshows.create')" wire:navigate>
+                    {{ __('ui.slideshows.new') }}
+                </flux:button>
+            </div>
+        </div>
 
-            @if ($this->mySlideshows->isEmpty())
-                <flux:text>{{ trim($search) === '' ? __('ui.slideshows.index.mine_empty') : __('ui.slideshows.index.no_results') }}</flux:text>
-            @else
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($this->mySlideshows as $slideshow)
-                        <x-slideshow-card
-                            wire:key="my-slideshow-{{ $slideshow->id }}"
-                            :slideshow="$slideshow"
-                            :href="route('slideshows.show', $slideshow)"
-                            :subtitle="$slideshow->workspace->displayName()"
-                        />
-                    @endforeach
-                </div>
-            @endif
-        </section>
-    @endauth
+        <x-slideshow-list :slideshows="$this->slideshows" :search="$search" :empty="__('ui.slideshows.empty')" />
+    @else
+        <div class="flex flex-col gap-1">
+            <flux:heading size="xl" level="1">{{ __('ui.slideshows.title') }}</flux:heading>
+            <flux:text>{{ __('ui.slideshows.index.description') }}</flux:text>
+        </div>
 
-    <section class="flex flex-col gap-4">
-        <flux:heading size="lg" level="2">{{ __('ui.slideshows.index.public') }}</flux:heading>
-
-        @if ($this->publicSlideshows->isEmpty())
-            <flux:text>{{ trim($search) === '' ? __('ui.slideshows.index.public_empty') : __('ui.slideshows.index.no_results') }}</flux:text>
+        @if ($this->publicWorkspaces->isEmpty())
+            <flux:text>{{ __('ui.slideshows.index.empty') }}</flux:text>
         @else
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach ($this->publicSlideshows as $slideshow)
-                    {{-- Personal workspaces are not named, so the person they belong to stays private. --}}
-                    <x-slideshow-card
-                        wire:key="public-slideshow-{{ $slideshow->id }}"
-                        :slideshow="$slideshow"
-                        :href="route('slideshows.show', $slideshow)"
-                        :subtitle="$slideshow->workspace->isPersonal() ? null : $slideshow->workspace->name"
-                    />
+                @foreach ($this->publicWorkspaces as $publicWorkspace)
+                    {{-- The link covers the whole card, like the slideshow cards. --}}
+                    <flux:card
+                        wire:key="workspace-{{ $publicWorkspace->id }}"
+                        class="relative flex flex-col gap-2 transition-colors hover:bg-zinc-50 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-(--color-accent) dark:hover:bg-zinc-700/50"
+                    >
+                        <flux:heading size="lg" class="flex items-center gap-2">
+                            <a
+                                class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+                                href="{{ route('workspaces.show', $publicWorkspace) }}"
+                                wire:navigate
+                            >
+                                {{ $publicWorkspace->displayName() }}
+                            </a>
+
+                            <flux:icon name="arrow-right" variant="micro" class="ml-auto shrink-0 text-zinc-400" />
+                        </flux:heading>
+
+                        <flux:text size="sm">
+                            {{ trans_choice('ui.workspaces.slideshows_count', $publicWorkspace->slideshows_count) }}
+                        </flux:text>
+                    </flux:card>
                 @endforeach
             </div>
 
-            <flux:pagination :paginator="$this->publicSlideshows" />
+            <flux:pagination :paginator="$this->publicWorkspaces" />
         @endif
-    </section>
+    @endif
 </div>

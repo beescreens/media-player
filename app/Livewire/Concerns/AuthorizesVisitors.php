@@ -2,21 +2,21 @@
 
 namespace App\Livewire\Concerns;
 
-use App\Models\Slideshow;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Let the people allowed by a slideshow's visibility see it. A guest asking
- * for a private slideshow signs in first, then comes back to the same page.
+ * For the pages that may be open to everyone, depending on what they show. A
+ * guest asking for a private one signs in first, then comes back to the same page.
  */
-trait AuthorizesSlideshowPlayback
+trait AuthorizesVisitors
 {
     /**
      * Determine whether the page can be shown; false when the guest is sent to sign in.
      */
-    protected function authorizePlayback(Slideshow $slideshow): bool
+    protected function authorizeOrSignIn(string $ability, Model $model): bool
     {
-        if (Gate::allows('play', $slideshow)) {
+        if (Gate::allows($ability, $model)) {
             return true;
         }
 

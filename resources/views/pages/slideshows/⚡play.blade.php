@@ -1,19 +1,19 @@
 <?php
 
-use App\Livewire\Concerns\AuthorizesSlideshowPlayback;
+use App\Livewire\Concerns\AuthorizesVisitors;
 use App\Models\Slideshow;
 use Illuminate\View\View;
 use Livewire\Component;
 
 new class extends Component
 {
-    use AuthorizesSlideshowPlayback;
+    use AuthorizesVisitors;
 
     public Slideshow $slideshow;
 
     public function mount(): void
     {
-        $this->authorizePlayback($this->slideshow);
+        $this->authorizeOrSignIn('play', $this->slideshow);
     }
 
     public function render(): View

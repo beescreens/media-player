@@ -5,6 +5,7 @@ namespace App\Livewire\Forms;
 use App\Enums\SlideshowTransition;
 use App\Enums\SlideshowVisibility;
 use App\Models\Slideshow;
+use App\Models\Workspace;
 use Illuminate\Validation\Rule;
 use Livewire\Form;
 
@@ -66,13 +67,13 @@ class SlideshowForm extends Form
     }
 
     /**
-     * Validate the form and get the slideshow's attributes.
+     * Validate the form for a slideshow of the workspace, and get the slideshow's attributes.
      *
      * @return array{name: string, description: ?string, visibility: string, image_duration: int, video_duration: ?int, transition: string, shuffle: bool}
      */
-    public function toAttributes(): array
+    public function toAttributes(Workspace $workspace): array
     {
-        $this->validate();
+        $this->validate($this->rulesFor($workspace));
 
         return [
             'name' => $this->name,
@@ -88,14 +89,18 @@ class SlideshowForm extends Form
     /**
      * @return array<string, array<int, mixed>>
      */
-    protected function rules(): array
+    private function rulesFor(Workspace $workspace): array
     {
+        $visibilities = array_filter(
+            SlideshowVisibility::cases(),
+            fn (SlideshowVisibility $visibility): bool => $visibility->isAvailableIn($workspace),
+        );
         $duration = ['integer', 'min:1', 'max:'.config('slideshows.max_duration')];
 
         return [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'visibility' => ['required', Rule::enum(SlideshowVisibility::class)],
+            'visibility' => ['required', Rule::enum(SlideshowVisibility::class)->only($visibilities)],
             'imageDuration' => ['required', ...$duration],
             'videoPlaysWhole' => ['boolean'],
             'videoDuration' => [Rule::requiredIf(! $this->videoPlaysWhole), 'nullable', ...$duration],

@@ -21,6 +21,7 @@ beforeEach(function () {
 
     $this->member = User::factory()->create();
     $this->workspace = Workspace::factory()->withMember($this->member)->create(['name' => 'Campus Screens']);
+    $this->member->switchToWorkspace($this->workspace);
     $this->actingAs($this->member);
 });
 
@@ -58,15 +59,15 @@ function sendInChunks(TestCase $test, Slideshow $slideshow, string $name, string
     return $upload;
 }
 
-test('the create page looks like the settings, with media and order available once created', function () {
-    Livewire::test('pages::slideshows.create', ['workspace' => $this->workspace])
+test('the create page looks like the edit pages, with media and order available once created', function () {
+    Livewire::test('pages::slideshows.create')
         ->assertSeeInOrder(['Campus Screens', 'New slideshow', 'New slideshow', 'General', 'Media', 'Order', 'Details', 'Visibility', 'Playback', 'Save'])
         ->assertSeeHtml('disabled')
-        ->assertDontSeeHtml('/settings/media');
+        ->assertDontSeeHtml('/edit/media');
 });
 
 test('creating a slideshow saves it with the default durations, then opens its media', function () {
-    $component = Livewire::test('pages::slideshows.create', ['workspace' => $this->workspace])
+    $component = Livewire::test('pages::slideshows.create')
         ->assertSet('form.imageDuration', 10)
         ->assertSet('form.videoPlaysWhole', true)
         ->assertSet('form.videoDuration', 30)
@@ -78,7 +79,7 @@ test('creating a slideshow saves it with the default durations, then opens its m
 
     $slideshow = $this->workspace->slideshows()->sole();
 
-    $component->assertRedirect(route('slideshows.settings.media', $slideshow));
+    $component->assertRedirect(route('slideshows.edit.media', $slideshow));
 
     expect($slideshow->name)->toBe('Welcome screens')
         ->and($slideshow->visibility)->toBe(SlideshowVisibility::Link)
@@ -88,7 +89,7 @@ test('creating a slideshow saves it with the default durations, then opens its m
 });
 
 test('the general information is validated', function (string $field, mixed $value) {
-    Livewire::test('pages::slideshows.create', ['workspace' => $this->workspace])
+    Livewire::test('pages::slideshows.create')
         ->set('form.name', 'Welcome screens')
         ->set('form.videoPlaysWhole', false)
         ->set('form.videoDuration', 30)
@@ -109,10 +110,52 @@ test('the general information is validated', function (string $field, mixed $val
     'fixed video duration missing' => ['videoDuration', ''],
 ]);
 
-test('the general settings are saved with the save button only', function () {
+test('slideshows of a shared workspace can be public', function () {
+    $slideshow = Slideshow::factory()->for($this->workspace)->create();
+
+    Livewire::test('pages::slideshows.edit.general', ['slideshow' => $slideshow])
+        ->assertDontSee('Only slideshows of shared workspaces can be public.')
+        ->set('form.visibility', 'public')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($slideshow->fresh()->visibility)->toBe(SlideshowVisibility::Public);
+});
+
+test('a new slideshow of a personal workspace can be shared by link but not public', function () {
+    $this->member->switchToWorkspace($this->member->personalWorkspace);
+
+    $component = Livewire::test('pages::slideshows.create')
+        ->assertSee('Only slideshows of shared workspaces can be public.')
+        ->set('form.name', 'My holidays')
+        ->set('form.visibility', 'public')
+        ->call('save')
+        ->assertHasErrors('form.visibility');
+
+    expect(Slideshow::count())->toBe(0);
+
+    $component->set('form.visibility', 'link')->call('save')->assertHasNoErrors();
+
+    expect($this->member->personalWorkspace->slideshows()->sole()->visibility)->toBe(SlideshowVisibility::Link);
+});
+
+test('an existing slideshow of a personal workspace cannot become public', function () {
+    $slideshow = Slideshow::factory()->for($this->member->personalWorkspace)->create();
+
+    Livewire::test('pages::slideshows.edit.general', ['slideshow' => $slideshow])
+        ->assertSeeHtml('description="Only slideshows of shared workspaces can be public." disabled="disabled"')
+        ->set('form.visibility', 'public')
+        ->call('save')
+        ->assertHasErrors('form.visibility')
+        ->assertSee('The selected Visibility is invalid.');
+
+    expect($slideshow->fresh()->visibility)->toBe(SlideshowVisibility::Private);
+});
+
+test('the general information is saved with the save button only', function () {
     $slideshow = Slideshow::factory()->for($this->workspace)->create(['name' => 'Old name']);
 
-    $component = Livewire::test('pages::slideshows.settings.general', ['slideshow' => $slideshow])
+    $component = Livewire::test('pages::slideshows.edit.general', ['slideshow' => $slideshow])
         ->set('form.name', 'Hall screens')
         ->set('form.videoPlaysWhole', false)
         ->set('form.videoDuration', 45);
@@ -122,16 +165,16 @@ test('the general settings are saved with the save button only', function () {
     $component->call('save')
         ->assertHasNoErrors()
         ->assertSet('hasUnsavedChanges', false)
-        ->assertSee('Settings of Hall screens');
+        ->assertSee('Edit Hall screens');
 
     expect($slideshow->fresh()->name)->toBe('Hall screens')
         ->and($slideshow->fresh()->video_duration)->toBe(45);
 });
 
-test('the settings pages warn before leaving with unsaved changes', function (string $page) {
+test('the edit pages warn before leaving with unsaved changes', function (string $page) {
     $slideshow = Slideshow::factory()->for($this->workspace)->create();
 
-    Livewire::test("pages::slideshows.settings.{$page}", ['slideshow' => $slideshow])
+    Livewire::test("pages::slideshows.edit.{$page}", ['slideshow' => $slideshow])
         ->assertSeeHtml('x-data="unsavedChanges(')
         ->assertSee('You have unsaved changes. Leave this page anyway?')
         ->assertSee('Save');
@@ -144,7 +187,7 @@ test('uploaded images and videos wait for the save button, then become slides at
     $poster = sendInChunks($this, $slideshow, 'poster.png', pngContents());
     $teaser = sendInChunks($this, $slideshow, 'teaser.mp4', mp4Contents());
 
-    $component = Livewire::test('pages::slideshows.settings.media', ['slideshow' => $slideshow])
+    $component = Livewire::test('pages::slideshows.edit.media', ['slideshow' => $slideshow])
         ->call('addUpload', $poster, 'poster.png')
         ->call('addUpload', $teaser, 'teaser.mp4')
         ->assertHasNoErrors()
@@ -181,7 +224,7 @@ test('a pending file can be removed before saving', function () {
 
     $poster = sendInChunks($this, $slideshow, 'poster.png', pngContents());
 
-    Livewire::test('pages::slideshows.settings.media', ['slideshow' => $slideshow])
+    Livewire::test('pages::slideshows.edit.media', ['slideshow' => $slideshow])
         ->call('addUpload', $poster, 'poster.png')
         ->call('removePending', 0)
         ->assertDontSee('poster.png')
@@ -203,7 +246,7 @@ test('files that are not accepted images or videos, or too large, are refused by
         'fine.png' => sendInChunks($this, $slideshow, 'fine.png', pngContents()),
     ];
 
-    Livewire::test('pages::slideshows.settings.media', ['slideshow' => $slideshow])
+    Livewire::test('pages::slideshows.edit.media', ['slideshow' => $slideshow])
         ->call('addUpload', $uploads['notes.txt'], 'notes.txt')
         ->assertHasErrors('uploads')
         ->assertSee('notes.txt is neither an accepted image nor an accepted video.')
@@ -223,7 +266,7 @@ test('slides marked for deletion are deleted with their file when saving, and ca
     $slideshow = Slideshow::factory()->for($this->workspace)->create();
     [$kept, $deleted] = Slide::factory()->for($slideshow)->count(2)->create();
 
-    Livewire::test('pages::slideshows.settings.media', ['slideshow' => $slideshow])
+    Livewire::test('pages::slideshows.edit.media', ['slideshow' => $slideshow])
         ->call('toggleDeletion', $kept->id)
         ->call('toggleDeletion', $deleted->id)
         ->assertSee('Deleted when saved')
@@ -241,7 +284,7 @@ test('slides are reordered by dragging, saved with the save button', function ()
     $slideshow = Slideshow::factory()->for($this->workspace)->create();
     [$first, $second, $third] = Slide::factory()->for($slideshow)->count(3)->create();
 
-    $component = Livewire::test('pages::slideshows.settings.order', ['slideshow' => $slideshow])
+    $component = Livewire::test('pages::slideshows.edit.order', ['slideshow' => $slideshow])
         ->call('sort', $third->id, 0)
         ->assertSet('hasUnsavedChanges', true);
 
@@ -257,7 +300,7 @@ test('each slide can keep the default duration, have its own, or play a video wh
     $image = Slide::factory()->for($slideshow)->create();
     $video = Slide::factory()->video()->for($slideshow)->create();
 
-    Livewire::test('pages::slideshows.settings.order', ['slideshow' => $slideshow])
+    Livewire::test('pages::slideshows.edit.order', ['slideshow' => $slideshow])
         ->assertSeeHtmlInOrder(['value="8"', 'disabled', 'placeholder="—"', 'disabled'])
         ->set("durations.{$image->id}.mode", 'custom')
         ->assertSet("durations.{$image->id}.seconds", 8)
@@ -276,7 +319,7 @@ test('saving the order keeps the slides added since the page was opened, at the 
     $slideshow = Slideshow::factory()->for($this->workspace)->create();
     [$first, $second] = Slide::factory()->for($slideshow)->count(2)->create();
 
-    $component = Livewire::test('pages::slideshows.settings.order', ['slideshow' => $slideshow])
+    $component = Livewire::test('pages::slideshows.edit.order', ['slideshow' => $slideshow])
         ->call('sort', $second->id, 0)
         ->set("durations.{$first->id}.mode", 'custom')
         ->set("durations.{$first->id}.seconds", 25);
@@ -298,13 +341,13 @@ test('an image cannot play whole and durations stay within limits', function () 
     $slideshow = Slideshow::factory()->for($this->workspace)->create();
     $image = Slide::factory()->for($slideshow)->create();
 
-    Livewire::test('pages::slideshows.settings.order', ['slideshow' => $slideshow])
+    Livewire::test('pages::slideshows.edit.order', ['slideshow' => $slideshow])
         ->set("durations.{$image->id}.mode", 'full')
         ->assertHasErrors("durations.{$image->id}.mode")
         ->call('save')
         ->assertHasErrors("durations.{$image->id}.mode");
 
-    Livewire::test('pages::slideshows.settings.order', ['slideshow' => $slideshow])
+    Livewire::test('pages::slideshows.edit.order', ['slideshow' => $slideshow])
         ->set("durations.{$image->id}.mode", 'custom')
         ->set("durations.{$image->id}.seconds", 0)
         ->assertHasErrors("durations.{$image->id}.seconds")
@@ -313,20 +356,20 @@ test('an image cannot play whole and durations stay within limits', function () 
     expect($image->fresh()->duration_mode)->toBe(SlideDurationMode::Default);
 });
 
-test('the settings have a side navigation between their sections', function () {
+test('the edit pages have a side navigation between their sections', function () {
     $slideshow = Slideshow::factory()->for($this->workspace)->create(['name' => 'Welcome screens']);
 
-    Livewire::test('pages::slideshows.settings.order', ['slideshow' => $slideshow])
-        ->assertSee(['Settings of Welcome screens', 'General', 'Media', 'Order'])
-        ->assertSeeHtml('href="'.route('slideshows.settings', $slideshow).'"')
-        ->assertSeeHtml('href="'.route('slideshows.settings.media', $slideshow).'"')
+    Livewire::test('pages::slideshows.edit.order', ['slideshow' => $slideshow])
+        ->assertSee(['Edit Welcome screens', 'General', 'Media', 'Order'])
+        ->assertSeeHtml('href="'.route('slideshows.edit', $slideshow).'"')
+        ->assertSeeHtml('href="'.route('slideshows.edit.media', $slideshow).'"')
         ->assertDontSee(['Back', 'Next', 'Finish']);
 });
 
 test('the media page shows one progress bar for the files being sent, in its language', function (string $locale, array $texts) {
     $slideshow = Slideshow::factory()->for($this->workspace)->create();
 
-    $this->get(route('slideshows.settings.media', $slideshow), ['Accept-Language' => $locale])
+    $this->get(route('slideshows.edit.media', $slideshow), ['Accept-Language' => $locale])
         ->assertOk()
         ->assertSee('x-data="chunkedUploads(', escape: false)
         ->assertSee($texts, escape: false)
@@ -339,7 +382,7 @@ test('the media page shows one progress bar for the files being sent, in its lan
 test('the video duration is kept but not used while videos play in full', function () {
     $slideshow = Slideshow::factory()->for($this->workspace)->create(['video_duration' => 45]);
 
-    Livewire::test('pages::slideshows.settings.general', ['slideshow' => $slideshow])
+    Livewire::test('pages::slideshows.edit.general', ['slideshow' => $slideshow])
         ->assertSet('form.videoPlaysWhole', false)
         ->assertSet('form.videoDuration', 45)
         ->set('form.videoPlaysWhole', true)
@@ -355,7 +398,7 @@ test('the slides can be set to play in a random order', function () {
     $slideshow = Slideshow::factory()->for($this->workspace)->create();
     Slide::factory()->for($slideshow)->create();
 
-    Livewire::test('pages::slideshows.settings.general', ['slideshow' => $slideshow])
+    Livewire::test('pages::slideshows.edit.general', ['slideshow' => $slideshow])
         ->assertSet('form.shuffle', false)
         ->assertSee('Play the slides in a random order')
         ->set('form.shuffle', true)
@@ -364,7 +407,7 @@ test('the slides can be set to play in a random order', function () {
 
     expect($slideshow->fresh()->shuffle)->toBeTrue();
 
-    Livewire::test('pages::slideshows.settings.order', ['slideshow' => $slideshow->fresh()])
+    Livewire::test('pages::slideshows.edit.order', ['slideshow' => $slideshow->fresh()])
         ->assertSee('This slideshow plays its slides in a random order.');
 
     Livewire::test('pages::slideshows.show', ['slideshow' => $slideshow->fresh()])

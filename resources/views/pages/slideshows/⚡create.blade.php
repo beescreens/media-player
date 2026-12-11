@@ -10,6 +10,9 @@ use Livewire\Component;
 
 new class extends Component
 {
+    /**
+     * The workspace that was current when the page was opened, even if another tab switches since.
+     */
     public Workspace $workspace;
 
     public SlideshowForm $form;
@@ -21,6 +24,8 @@ new class extends Component
 
     public function mount(): void
     {
+        $this->workspace = auth()->user()->currentWorkspace();
+
         $this->authorize('create', [Slideshow::class, $this->workspace]);
 
         $this->form->useDefaults();
@@ -34,7 +39,7 @@ new class extends Component
         $this->authorize('create', [Slideshow::class, $this->workspace]);
 
         try {
-            $attributes = $this->form->toAttributes();
+            $attributes = $this->form->toAttributes($this->workspace);
         } catch (ValidationException $exception) {
             $this->hasUnsavedChanges = true;
 
@@ -46,7 +51,7 @@ new class extends Component
 
         Flux::toast(text: __('ui.slideshows.general.created', ['name' => $slideshow->name]), variant: 'success');
 
-        $this->redirectRoute('slideshows.settings.media', $slideshow, navigate: true);
+        $this->redirectRoute('slideshows.edit.media', $slideshow, navigate: true);
     }
 
     public function render(): View
@@ -56,6 +61,6 @@ new class extends Component
 };
 ?>
 
-<x-slideshow-settings :workspace="$workspace" section="general">
-    <x-slideshow-general-form submit="save" />
-</x-slideshow-settings>
+<x-slideshow-edit :workspace="$workspace" section="general">
+    <x-slideshow-general-form :workspace="$workspace" submit="save" />
+</x-slideshow-edit>

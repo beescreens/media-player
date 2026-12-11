@@ -7,7 +7,7 @@ return [
         'auth' => [
             'sign_in' => 'Se connecter',
             'sign_out' => 'Se déconnecter',
-            'account_menu' => 'Menu du compte',
+            'account_menu' => 'Menu du compte, espace de travail actuel : :name',
             'cancelled' => 'La connexion a été annulée.',
             'failed' => 'La connexion a échoué. Veuillez réessayer.',
         ],
@@ -45,6 +45,7 @@ return [
         'with_github' => 'Se connecter avec GitHub',
     ],
     'workspaces' => [
+        'title' => 'Espaces de travail',
         'personal' => 'Espace de travail personnel',
         'personal_hint' => 'Réservé à vous',
         'admin_notice' => [
@@ -58,18 +59,18 @@ return [
             'owner' => 'Propriétaire',
             'member' => 'Membre',
         ],
+        'create' => [
+            'heading' => 'Créer un espace de travail',
+            'description' => 'Vous en serez propriétaire et pourrez inviter d\'autres personnes ensuite.',
+            'name' => 'Nom',
+            'submit' => 'Créer',
+            'created' => 'Espace de travail :name créé.',
+        ],
         'index' => [
-            'title' => 'Espaces de travail',
+            'title' => 'Gérer les espaces de travail',
             'search' => 'Rechercher un espace de travail',
             'empty' => 'Aucun espace de travail trouvé.',
             'description' => 'Les espaces de travail dont vous êtes membre.',
-            'create' => [
-                'heading' => 'Créer un espace de travail',
-                'description' => 'Vous en serez propriétaire et pourrez inviter d\'autres personnes ensuite.',
-                'name' => 'Nom',
-                'submit' => 'Créer',
-            ],
-            'created' => 'Espace de travail :name créé.',
         ],
         'show' => [
             'settings' => 'Paramètres',
@@ -161,10 +162,14 @@ return [
         'title' => 'Diaporamas',
         'new' => 'Nouveau diaporama',
         'empty' => 'Aucun diaporama pour l\'instant. Créez-en un pour afficher des images et des vidéos sur un écran.',
+        'none' => 'Aucun diaporama pour l\'instant.',
+        'search' => 'Rechercher un diaporama',
+        'no_results' => 'Aucun diaporama ne correspond à votre recherche.',
         'slides_count' => ':count diapositive|:count diapositives',
         'full_videos' => '+ :count vidéo lue en entier|+ :count vidéos lues en entier',
         'visibility' => [
             'label' => 'Visibilité',
+            'shared_only' => 'Seuls les diaporamas des espaces de travail partagés peuvent être publics.',
             'options' => [
                 'private' => [
                     'label' => 'Privé',
@@ -176,7 +181,7 @@ return [
                 ],
                 'public' => [
                     'label' => 'Public',
-                    'description' => 'Tout le monde peut le lire, sans se connecter, et il est listé sur la page des diaporamas publics.',
+                    'description' => 'Tout le monde peut le lire, sans se connecter. Le nom de son espace de travail est visible par tous.',
                 ],
             ],
         ],
@@ -286,17 +291,12 @@ return [
             ],
         ],
         'index' => [
-            'description' => 'Les diaporamas de vos espaces de travail, et ceux que tout le monde peut lire.',
-            'mine' => 'Mes diaporamas',
-            'search' => 'Rechercher un diaporama',
-            'no_results' => 'Aucun diaporama ne correspond à votre recherche.',
-            'mine_empty' => 'Vos espaces de travail n\'ont pas encore de diaporama.',
-            'public' => 'Diaporamas publics',
-            'public_empty' => 'Aucun diaporama public pour l\'instant.',
+            'description' => 'Choisissez un espace de travail pour voir ses diaporamas publics.',
+            'empty' => 'Aucun diaporama public pour l\'instant.',
         ],
-        'settings' => [
-            'title' => 'Paramètres',
-            'heading' => 'Paramètres du diaporama :name',
+        'edit' => [
+            'title' => 'Modifier',
+            'heading' => 'Modifier :name',
             'sections' => [
                 'general' => 'Général',
                 'media' => 'Médias',

@@ -7,7 +7,7 @@ return [
         'auth' => [
             'sign_in' => 'Sign in',
             'sign_out' => 'Sign out',
-            'account_menu' => 'Account menu',
+            'account_menu' => 'Account menu, current workspace: :name',
             'cancelled' => 'Sign-in was cancelled.',
             'failed' => 'Sign-in failed. Please try again.',
         ],
@@ -45,6 +45,7 @@ return [
         'with_github' => 'Sign in with GitHub',
     ],
     'workspaces' => [
+        'title' => 'Workspaces',
         'personal' => 'Personal workspace',
         'personal_hint' => 'Only for you',
         'admin_notice' => [
@@ -58,18 +59,18 @@ return [
             'owner' => 'Owner',
             'member' => 'Member',
         ],
+        'create' => [
+            'heading' => 'Create a workspace',
+            'description' => 'You will be its owner and can invite other people afterwards.',
+            'name' => 'Name',
+            'submit' => 'Create',
+            'created' => 'Workspace :name created.',
+        ],
         'index' => [
-            'title' => 'Workspaces',
+            'title' => 'Manage workspaces',
             'search' => 'Search workspaces',
             'empty' => 'No workspaces found.',
             'description' => 'The workspaces you are a member of.',
-            'create' => [
-                'heading' => 'Create a workspace',
-                'description' => 'You will be its owner and can invite other people afterwards.',
-                'name' => 'Name',
-                'submit' => 'Create',
-            ],
-            'created' => 'Workspace :name created.',
         ],
         'show' => [
             'settings' => 'Settings',
@@ -161,10 +162,14 @@ return [
         'title' => 'Slideshows',
         'new' => 'New slideshow',
         'empty' => 'No slideshows yet. Create one to show images and videos on a screen.',
+        'none' => 'No slideshows yet.',
+        'search' => 'Search slideshows',
+        'no_results' => 'No slideshows match your search.',
         'slides_count' => ':count slide|:count slides',
         'full_videos' => '+ :count video played whole|+ :count videos played whole',
         'visibility' => [
             'label' => 'Visibility',
+            'shared_only' => 'Only slideshows of shared workspaces can be public.',
             'options' => [
                 'private' => [
                     'label' => 'Private',
@@ -176,7 +181,7 @@ return [
                 ],
                 'public' => [
                     'label' => 'Public',
-                    'description' => 'Anyone can play it, without signing in, and it is listed on the public slideshows page.',
+                    'description' => 'Anyone can play it, without signing in. The name of its workspace is visible to everyone.',
                 ],
             ],
         ],
@@ -286,17 +291,12 @@ return [
             ],
         ],
         'index' => [
-            'description' => 'The slideshows of your workspaces, and those anyone can play.',
-            'mine' => 'My slideshows',
-            'search' => 'Search slideshows',
-            'no_results' => 'No slideshows match your search.',
-            'mine_empty' => 'Your workspaces have no slideshows yet.',
-            'public' => 'Public slideshows',
-            'public_empty' => 'No public slideshows yet.',
+            'description' => 'Choose a workspace to see its public slideshows.',
+            'empty' => 'No public slideshows yet.',
         ],
-        'settings' => [
-            'title' => 'Settings',
-            'heading' => 'Settings of :name',
+        'edit' => [
+            'title' => 'Edit',
+            'heading' => 'Edit :name',
             'sections' => [
                 'general' => 'General',
                 'media' => 'Media',

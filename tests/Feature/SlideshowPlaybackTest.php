@@ -67,14 +67,35 @@ test('people outside the workspace see the preview without the management action
         ->assertOk()
         ->assertSee(['Hall screens', '1 slide', 'Play'])
         ->assertSee('href="'.route('slideshows.play', $slideshow).'"', escape: false)
-        ->assertSee('href="'.route('slideshows.index').'"', escape: false)
         ->assertSee('Copy the link to play it')
         ->assertDontSee('Delete')
-        ->assertDontSee('href="'.route('slideshows.settings', $slideshow).'"', escape: false);
+        ->assertDontSee('href="'.route('slideshows.edit', $slideshow).'"', escape: false);
 
     $this->actingAs($this->member)->get(route('slideshows.show', $slideshow), ['Accept-Language' => 'en'])
         ->assertSee(['Delete', 'Copy the link to its page', 'Copy the link to play it'])
-        ->assertSee('href="'.route('slideshows.settings', $slideshow).'"', escape: false);
+        ->assertSee('href="'.route('slideshows.edit', $slideshow).'"', escape: false);
+});
+
+test('visitors only see the workspace of a public slideshow', function (string $visibility, bool $namesWorkspace) {
+    $slideshow = Slideshow::factory()->for($this->workspace)->create(['visibility' => $visibility]);
+    Slide::factory()->for($slideshow)->create();
+    Slide::factory()->for(Slideshow::factory()->public()->for($this->workspace))->create();
+
+    $this->get(route('slideshows.show', $slideshow))
+        ->assertOk()
+        ->{$namesWorkspace ? 'assertSee' : 'assertDontSee'}('href="'.route('workspaces.show', $this->workspace).'"', escape: false)
+        ->{$namesWorkspace ? 'assertSee' : 'assertDontSee'}($this->workspace->name);
+})->with([
+    'public' => ['public', true],
+    'link only' => ['link', false],
+]);
+
+test('a public slideshow of a personal workspace plays without saying where it comes from', function () {
+    $slideshow = Slideshow::factory()->public()->for($this->member->personalWorkspace)->create();
+    Slide::factory()->for($slideshow)->create();
+
+    $this->get(route('slideshows.show', $slideshow))->assertOk()->assertDontSeeHtml('data-flux-breadcrumbs');
+    $this->get(route('slideshows.play', $slideshow))->assertOk();
 });
 
 test('a slide is only served through its own slideshow', function () {

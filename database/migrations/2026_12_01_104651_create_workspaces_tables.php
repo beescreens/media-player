@@ -36,6 +36,10 @@ return new class extends Migration
 
             $table->unique(['workspace_id', 'user_id']);
         });
+
+        Schema::table('users', function (Blueprint $table) {
+            $table->foreignUuid('current_workspace_id')->nullable()->after('is_admin')->constrained('workspaces')->nullOnDelete();
+        });
     }
 
     /**
@@ -43,6 +47,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::table('users', function (Blueprint $table) {
+            $table->dropConstrainedForeignId('current_workspace_id');
+        });
+
         Schema::dropIfExists('workspace_join_requests');
         Schema::dropIfExists('workspace_user');
         Schema::dropIfExists('workspaces');

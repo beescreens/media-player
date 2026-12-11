@@ -1,14 +1,16 @@
 <?php
 
-use App\Livewire\Concerns\AuthorizesSlideshowPlayback;
+use App\Enums\SlideshowVisibility;
+use App\Livewire\Concerns\AuthorizesVisitors;
 use App\Models\Slideshow;
 use Flux\Flux;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Component;
 
 new class extends Component
 {
-    use AuthorizesSlideshowPlayback;
+    use AuthorizesVisitors;
 
     public Slideshow $slideshow;
 
@@ -17,7 +19,7 @@ new class extends Component
      */
     public function mount(): void
     {
-        $this->authorizePlayback($this->slideshow);
+        $this->authorizeOrSignIn('play', $this->slideshow);
     }
 
     public function delete(): void
@@ -51,15 +53,18 @@ new class extends Component
 
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="flex flex-col gap-1">
-            {{-- People managing the slideshow come from its workspace; the others from the list of slideshows. --}}
+            {{--
+                Visitors only see the workspace of a public slideshow, when they can open it: a link to a slideshow
+                does not reveal where it comes from.
+            --}}
             @if ($canManage)
                 <x-workspace-breadcrumbs :workspace="$slideshow->workspace" class="mb-4">
                     <flux:breadcrumbs.item>{{ $slideshow->name }}</flux:breadcrumbs.item>
                 </x-workspace-breadcrumbs>
-            @else
+            @elseif ($slideshow->visibility === SlideshowVisibility::Public && Gate::allows('viewPublicPage', $slideshow->workspace))
                 <flux:breadcrumbs class="mb-4">
-                    <flux:breadcrumbs.item :href="route('slideshows.index')" wire:navigate>
-                        {{ __('ui.slideshows.title') }}
+                    <flux:breadcrumbs.item :href="route('workspaces.show', $slideshow->workspace)" wire:navigate>
+                        {{ $slideshow->workspace->displayName() }}
                     </flux:breadcrumbs.item>
                     <flux:breadcrumbs.item>{{ $slideshow->name }}</flux:breadcrumbs.item>
                 </flux:breadcrumbs>
@@ -112,8 +117,8 @@ new class extends Component
             </div>
 
             @if ($canManage)
-                <flux:button icon="cog-6-tooth" :href="route('slideshows.settings', $slideshow)" wire:navigate>
-                    {{ __('ui.slideshows.settings.title') }}
+                <flux:button icon="pencil-square" :href="route('slideshows.edit', $slideshow)" wire:navigate>
+                    {{ __('ui.slideshows.edit.title') }}
                 </flux:button>
 
                 <flux:modal.trigger name="delete-slideshow">
