@@ -56,7 +56,8 @@ jobs:
             - name: Review with Claude Code
               uses: anthropics/claude-code-action@v1
               with:
-                  claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+                  claude_code_oauth_token:
+                      ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
                   prompt: /code-review ${{ steps.review.outputs.arguments }}
                   # Claude only comments: it cannot commit, approve or merge
                   claude_args: |
