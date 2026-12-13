@@ -172,3 +172,42 @@ Debug**, and press `F5`. No trigger is needed.
 
 If `Could not connect to debugging client` is displayed, Xdebug was triggered
 but nothing is listening. Start **Listen for Xdebug** first.
+
+## Code review with Claude
+
+The [Claude Code Review](.github/workflows/code-review.yaml) workflow asks
+Claude to review a pull request and post its findings as inline comments. Claude
+only comments: it cannot commit, approve or merge, so humans stay in charge of
+approving and merging pull requests.
+
+### Setup
+
+1. With a Claude Pro, Max, Team or Enterprise account, run `claude setup-token`
+   and copy the token. Reviews use that account's plan usage.
+2. On GitHub, go to the repository's **Settings** > **Secrets and variables** >
+   **Actions** and add the repository secret `CLAUDE_CODE_OAUTH_TOKEN` with the
+   token.
+3. Install the [Claude GitHub App](https://github.com/apps/claude) on the
+   repository (an organization owner has to do it). Claude posts its comments as
+   `claude[bot]`.
+4. In **Issues** > **Labels**, create the labels `claude-effort:low`,
+   `claude-effort:medium`, `claude-effort:high`, `claude-effort:xhigh` and
+   `claude-effort:max`.
+
+When the token expires, the workflow fails to authenticate: run
+`claude setup-token` again and replace the secret.
+
+### Usage
+
+1. Open the pull request as a draft.
+2. Optionally, add a `claude-effort:*` label to choose the effort of the review.
+   Without one, Claude Code's default effort is used.
+3. Choose **Ready for review**: Claude reviews the pull request.
+
+To ask for another review, for example after pushing fixes, choose **Re-run
+jobs** on the **Review with Claude** check (up to 30 days after its first run),
+or choose **Convert to draft**, then **Ready for review**. Both review the
+latest commits with the current label.
+
+A pull request opened directly as ready for review is only reviewed once
+converted to draft and marked as ready for review again.
